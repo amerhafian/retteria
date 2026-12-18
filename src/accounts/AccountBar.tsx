@@ -8,7 +8,7 @@ type Props = {
   view: AccountView;
   onConsent: (value: boolean) => void;
   onCode: (role: 'mitglied' | 'leser') => void;
-  onJoin: (code: string) => void;
+  onJoin: (code: string) => Promise<string | null>;
   onExport: () => void;
   onDeleteHousehold: () => void;
   onDeleteAccount: () => void;
@@ -17,6 +17,7 @@ type Props = {
 
 export function AccountBar({ view, onConsent, onCode, onJoin, onExport, onDeleteHousehold, onDeleteAccount, onLogout }: Props) {
   const [code, setCode] = useState('');
+  const [joinError, setJoinError] = useState<string | null>(null);
   const [confirmAccount, setConfirmAccount] = useState(false);
 
   function download() {
@@ -45,9 +46,21 @@ export function AccountBar({ view, onConsent, onCode, onJoin, onExport, onDelete
             testID="konto-beitreten-code"
             value={code}
           />
-          <Pressable onPress={() => onJoin(code)} testID="konto-beitreten">
+          <Pressable
+            onPress={() => {
+              void onJoin(code).then((problem) => {
+                setJoinError(problem);
+                if (!problem) setCode('');
+              });
+            }}
+            testID="konto-beitreten">
             <Text style={styles.action}>Code eingeben</Text>
           </Pressable>
+          {joinError ? (
+            <Text style={styles.danger} testID="konto-beitreten-fehler">
+              {joinError}
+            </Text>
+          ) : null}
         </>
       ) : null}
       {view.codes.map((invite) => (

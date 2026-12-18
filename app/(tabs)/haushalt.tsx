@@ -73,6 +73,7 @@ export default function HaushaltScreen() {
             testID="haushalt-beitreten"
             tone="quiet"
           />
+          {joinError ? <Feedback tone="bad">{joinError}</Feedback> : null}
         </Card>
       ) : null}
       {screen.model.kind === 'home' ? (

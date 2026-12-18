@@ -287,13 +287,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               if (actor) directory.deleteHousehold(actor);
             }}
             onExport={() => undefined}
-            onJoin={(code) => {
-              const token = tokenRef.current;
-              if (!token) return;
-              void accountRequest(token, { action: 'join', code }).then((result) => {
-                if (result.ok && result.view) applyRef.current(result.view);
-              });
-            }}
+            onJoin={(code) => value.joinHousehold(code)}
             onLogout={signOut}
             view={view}
           />
