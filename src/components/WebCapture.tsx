@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Button } from './ui';
 
 type FileHandler = (file: File) => void;
@@ -20,7 +20,7 @@ export function WebFileButton({
   const input = useRef<HTMLInputElement | null>(null);
   if (Platform.OS !== 'web') return null;
   return (
-    <>
+    <View className="mb-3">
       <input
         accept={accept}
         data-testid={testID}
@@ -31,10 +31,11 @@ export function WebFileButton({
           event.currentTarget.value = '';
         }}
         ref={input}
+        style={{ height: 1, opacity: 0, position: 'absolute', width: 1 }}
         type="file"
       />
       <Button disabled={disabled} label={label} onPress={() => input.current?.click()} testID={`${testID}-button`} />
-    </>
+    </View>
   );
 }
 
@@ -43,32 +44,34 @@ export function WebRecordButton({ disabled, onFile }: { disabled?: boolean; onFi
   const recorder = useRef<MediaRecorder | null>(null);
   if (Platform.OS !== 'web' || typeof MediaRecorder === 'undefined') return null;
   return (
-    <Button
-      disabled={disabled}
-      label={recording ? 'Aufnahme stoppen' : 'Aufnahme starten'}
-      onPress={() => {
-        if (recorder.current && recorder.current.state === 'recording') {
-          recorder.current.stop();
-          setRecording(false);
-          return;
-        }
-        void navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
-          const next = new MediaRecorder(stream);
-          const parts: Blob[] = [];
-          next.addEventListener('dataavailable', (event) => {
-            if (event.data.size > 0) parts.push(event.data);
+    <View className="mb-3">
+      <Button
+        disabled={disabled}
+        label={recording ? 'Aufnahme stoppen' : 'Aufnahme starten'}
+        onPress={() => {
+          if (recorder.current && recorder.current.state === 'recording') {
+            recorder.current.stop();
+            setRecording(false);
+            return;
+          }
+          void navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+            const next = new MediaRecorder(stream);
+            const parts: Blob[] = [];
+            next.addEventListener('dataavailable', (event) => {
+              if (event.data.size > 0) parts.push(event.data);
+            });
+            next.addEventListener('stop', () => {
+              stream.getTracks().forEach((track) => track.stop());
+              const type = next.mimeType || 'audio/webm';
+              onFile(new File(parts, 'aufnahme.webm', { type }));
+            });
+            recorder.current = next;
+            next.start();
+            setRecording(true);
           });
-          next.addEventListener('stop', () => {
-            stream.getTracks().forEach((track) => track.stop());
-            const type = next.mimeType || 'audio/webm';
-            onFile(new File(parts, 'aufnahme.webm', { type }));
-          });
-          recorder.current = next;
-          next.start();
-          setRecording(true);
-        });
-      }}
-      testID="diktat-aufnahme"
-    />
+        }}
+        testID="diktat-aufnahme"
+      />
+    </View>
   );
 }

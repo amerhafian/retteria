@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { dateLabel, formatDe, groupByUrgency, parseDate, type Product, type Urgency } from '@/src/domain';
 import { canCapture } from '@/src/roles/permissions';
 import { AdBanner } from '@/src/components/AdBanner';
@@ -27,15 +27,21 @@ export default function BestandScreen() {
       {editing ? null : <Muted>Du siehst den Bestand nur an.</Muted>}
       {note ? <Feedback tone="good">{note}</Feedback> : null}
       {store.entitlements.ads ? <AdBanner /> : null}
-      {sections.map((section) => (
-        <View key={section.id}>
-          <View style={styles.sectionRow}>
-            <View style={[styles.dot, { backgroundColor: section.accent }]} />
-            <Text style={styles.section}>{`${section.title} · ${groups[section.id].length}`}</Text>
+      {sections.map((section, index) => (
+        <View className={index === 0 ? 'mt-1' : 'mt-5'} key={section.id}>
+          <View className="mb-2 flex-row items-center gap-2">
+            <View className="h-2 w-2 rounded-full" style={{ backgroundColor: section.accent }} />
+            <Text className="text-[12px] font-bold uppercase tracking-[1.4px]" style={{ color: section.accent }}>
+              {`${section.title} · ${groups[section.id].length}`}
+            </Text>
           </View>
-          {groups[section.id].length === 0 ? <Muted>Nichts in diesem Abschnitt.</Muted> : null}
+          {groups[section.id].length === 0 ? (
+            <View className="mb-3 rounded-2xl border border-dashed border-line px-3 py-3">
+              <Muted>Nichts in diesem Abschnitt.</Muted>
+            </View>
+          ) : null}
           {groups[section.id].map((product) => (
-            <Card key={product.id}>
+            <Card accent={section.accent} key={product.id}>
               <CardTitle>{product.name}</CardTitle>
               <Muted>{`${product.quantity} · ${dateLabel(product.expiresOn, store.today)}`}</Muted>
               {editing ? <ProductEditor onNote={setNote} product={product} /> : null}
@@ -104,25 +110,3 @@ function ProductEditor({ product, onNote }: { product: Product; onNote: (message
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  sectionRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
-    marginTop: 8,
-  },
-  dot: {
-    borderRadius: 4,
-    height: 8,
-    width: 8,
-  },
-  section: {
-    color: colors.brown,
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-});

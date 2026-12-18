@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { downloadAccountExport } from '@/src/accounts/download-export';
+import { View } from 'react-native';
+import { AccountBar } from '@/src/accounts/AccountBar';
 import { Screen } from '@/src/components/Screen';
 import { Actions, Body, Button, Card, CardTitle, Choice, Feedback, Field, Muted, Title } from '@/src/components/ui';
 import { useHouseholdScreen } from '@/src/roles/useHouseholdScreen';
@@ -16,14 +17,11 @@ export default function HaushaltScreen() {
   const [confirming, setConfirming] = useState(false);
   void store.revision;
 
-  function downloadExport() {
-    void downloadAccountExport(store.exportData());
-  }
-
   return (
     <Screen>
       <Title>Haushalt</Title>
       <Body>Ein Bestand für den Haushalt. Rollen: Inhaber, Mitglied, Leser.</Body>
+      <AccountBar />
       {screen.notice ? (
         <Feedback
           tone={/angelegt|gespeichert|gelöscht|entfernt|zurückgezogen|angenommen/.test(screen.notice) ? 'good' : 'bad'}>
@@ -73,12 +71,18 @@ export default function HaushaltScreen() {
             testID="haushalt-beitreten"
             tone="quiet"
           />
-          {joinError ? <Feedback tone="bad">{joinError}</Feedback> : null}
+          {joinError ? (
+            <Feedback testID="konto-beitreten-fehler" tone="bad">
+              {joinError}
+            </Feedback>
+          ) : null}
         </Card>
       ) : null}
       {screen.model.kind === 'home' ? (
         <>
-          <CardTitle>Mitglieder</CardTitle>
+          <View className="mb-1 mt-2">
+            <CardTitle>Mitglieder</CardTitle>
+          </View>
           {screen.model.members.map((member) => (
             <Card key={member.userId}>
               <CardTitle>{member.displayName}</CardTitle>
@@ -125,11 +129,6 @@ export default function HaushaltScreen() {
               ))}
             </Card>
           ) : null}
-          <Card>
-            <CardTitle>Auskunft</CardTitle>
-            <Muted>Export nur für dieses Konto, aus den gespeicherten Daten.</Muted>
-            <Button label="Daten exportieren" onPress={downloadExport} testID="haushalt-export" tone="quiet" />
-          </Card>
           {screen.model.canDelete ? (
             <Card accent={colors.fruit}>
               <CardTitle>Haushalt löschen</CardTitle>

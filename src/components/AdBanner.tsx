@@ -1,36 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme';
+import { Text, View } from 'react-native';
 
 export function AdBanner() {
   return (
-    <View accessibilityRole="text" style={styles.ad} testID="ad-banner">
-      <Text style={styles.label}>Anzeige</Text>
-      <Text style={styles.text}>Platzhalter. Es ist kein Werbenetz verbunden.</Text>
+    <View accessibilityRole="text" className="mb-4 rounded-2xl border border-dashed border-inkSoft/40 bg-desk px-4 py-3" testID="ad-banner">
+      <Text className="mb-1 text-[11px] font-bold uppercase tracking-[1.2px] text-inkSoft">Anzeige</Text>
+      <Text className="text-[14px] leading-5 text-ink">Platzhalter. Es ist kein Werbenetz verbunden.</Text>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  ad: {
-    backgroundColor: '#EFE6D6',
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderStyle: 'dashed',
-    borderWidth: 1,
-    marginBottom: 16,
-    padding: 12,
-  },
-  label: {
-    color: colors.brownSoft,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-    marginBottom: 4,
-    textTransform: 'uppercase',
-  },
-  text: {
-    color: colors.brown,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-});

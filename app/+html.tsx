@@ -25,11 +25,14 @@ export default function Root({ children }: { children: ReactNode }) {
 }
 
 const page = `
+html, body, #root {
+  height: 100%;
+}
 html {
   scrollbar-gutter: stable;
 }
 body {
-  background-color: #F6F1E7;
+  background-color: #E8DCC8;
   color: #3C2415;
 }
 `;
