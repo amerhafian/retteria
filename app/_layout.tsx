@@ -28,6 +28,7 @@ export default function RootLayout() {
           <StatusBar style="dark" />
           <Stack screenOptions={{ contentStyle: { backgroundColor: colors.cream }, headerShown: false }}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="datenschutz" />
           </Stack>
         </ThemeProvider>
       </StoreProvider>

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Platform } from 'react-native';
-import { Button, Muted } from './ui';
+import { Button } from './ui';
 
 type FileHandler = (file: File) => void;
 
@@ -18,9 +18,7 @@ export function WebFileButton({
   onFile: FileHandler;
 }) {
   const input = useRef<HTMLInputElement | null>(null);
-  if (Platform.OS !== 'web') {
-    return <Muted>Eine Datei wählst du im Browser.</Muted>;
-  }
+  if (Platform.OS !== 'web') return null;
   return (
     <>
       <input
@@ -43,9 +41,7 @@ export function WebFileButton({
 export function WebRecordButton({ disabled, onFile }: { disabled?: boolean; onFile: FileHandler }) {
   const [recording, setRecording] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
-  if (Platform.OS !== 'web' || typeof MediaRecorder === 'undefined') {
-    return <Muted>Aufnehmen geht im Browser, wenn das Mikrofon erlaubt ist.</Muted>;
-  }
+  if (Platform.OS !== 'web' || typeof MediaRecorder === 'undefined') return null;
   return (
     <Button
       disabled={disabled}

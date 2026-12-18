@@ -1,3 +1,4 @@
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -48,6 +49,9 @@ export function AuthGate({ busy, error, onSubmit }: Props) {
         style={styles.quiet}
         testID="konto-anmelden">
         <Text style={styles.quietText}>Anmelden</Text>
+      </Pressable>
+      <Pressable onPress={() => router.push('/datenschutz' as Href)} testID="datenschutz-link">
+        <Text style={styles.quietText}>Datenschutz</Text>
       </Pressable>
     </View>
   );

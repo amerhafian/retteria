@@ -1,5 +1,7 @@
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { downloadAccountExport } from './download-export';
 import type { AccountView } from './service';
 
 type Props = {
@@ -19,14 +21,7 @@ export function AccountBar({ view, onConsent, onCode, onJoin, onExport, onDelete
 
   function download() {
     onExport();
-    if (Platform.OS !== 'web') return;
-    const blob = new Blob([JSON.stringify(view.export, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'retteria-auskunft.json';
-    link.click();
-    URL.revokeObjectURL(url);
+    void downloadAccountExport(JSON.stringify(view.export, null, 2));
   }
 
   return (
@@ -75,6 +70,9 @@ export function AccountBar({ view, onConsent, onCode, onJoin, onExport, onDelete
           <Text style={styles.danger}>Konto löschen</Text>
         </Pressable>
       )}
+      <Pressable onPress={() => router.push('/datenschutz' as Href)} testID="datenschutz-konto">
+        <Text style={styles.action}>Datenschutz</Text>
+      </Pressable>
       <Pressable onPress={onLogout} testID="konto-abmelden">
         <Text style={styles.action}>Abmelden</Text>
       </Pressable>

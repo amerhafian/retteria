@@ -9,10 +9,16 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "de.retteria.app"
+      "bundleIdentifier": "de.retteria.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Retteria nutzt die Kamera, um ein Foto vom Produkt oder vom Mindesthaltbarkeitsdatum aufzunehmen.",
+        "NSMicrophoneUsageDescription": "Retteria nutzt das Mikrofon, um ein Diktat aufzunehmen.",
+        "NSPhotoLibraryUsageDescription": "Retteria liest ein Foto aus der Mediathek, um Produkt oder Mindesthaltbarkeitsdatum zu erfassen."
+      }
     },
     "android": {
       "package": "de.retteria.app",
+      "permissions": ["CAMERA", "RECORD_AUDIO", "READ_MEDIA_IMAGES"],
       "adaptiveIcon": {
         "backgroundColor": "#F6F1E7",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -35,7 +41,23 @@
           "resizeMode": "contain",
           "backgroundColor": "#F6F1E7"
         }
-      ]
+      ],
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Retteria liest ein Foto aus der Mediathek, um Produkt oder Mindesthaltbarkeitsdatum zu erfassen.",
+          "cameraPermission": "Retteria nutzt die Kamera, um ein Foto vom Produkt oder vom Mindesthaltbarkeitsdatum aufzunehmen.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Retteria nutzt das Mikrofon, um ein Diktat aufzunehmen."
+        }
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true

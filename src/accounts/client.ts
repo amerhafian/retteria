@@ -1,16 +1,12 @@
+import { Platform } from 'react-native';
+import { configuredApiOrigin, resolveApiUrl } from '../api-origin';
 import type { AccountView } from './service';
+import { readSessionToken, writeSessionToken } from './session';
 
-const TOKEN_KEY = 'retteria-session';
+export { readSessionToken, writeSessionToken };
 
-export function readSessionToken(): string | null {
-  if (typeof localStorage === 'undefined') return null;
-  return localStorage.getItem(TOKEN_KEY);
-}
-
-export function writeSessionToken(token: string | null): void {
-  if (typeof localStorage === 'undefined') return;
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+function apiUrl(path: string): string {
+  return resolveApiUrl(path, Platform.OS, configuredApiOrigin());
 }
 
 export async function accountRequest(
@@ -19,7 +15,7 @@ export async function accountRequest(
 ): Promise<{ ok: true; token: string; view: AccountView | null } | { ok: false; error: string }> {
   let response: Response;
   try {
-    response = await fetch('/api/backend', {
+    response = await fetch(apiUrl('/api/backend'), {
       method: body ? 'POST' : 'GET',
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -27,7 +23,10 @@ export async function accountRequest(
       },
       body: body ? JSON.stringify(body) : undefined,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === 'api_origin_missing') {
+      return { ok: false, error: 'Diese App braucht einen API-Server. Der Build hat keinen gesetzt.' };
+    }
     return { ok: false, error: 'Der Server ist nicht erreichbar.' };
   }
   let payload: unknown;

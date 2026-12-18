@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { acceptDraft, readCaptureHealth, requestCapture, type CaptureItem, type CaptureSource } from '@/src/capture-client';
+import { acceptDraft, readCaptureHealth, requestCapture, type CaptureItem, type CaptureSource, type CaptureUpload } from '@/src/capture-client';
+import { NativePhotoButtons, NativeRecordButton } from '@/src/components/NativeCapture';
 import { WebFileButton, WebRecordButton } from '@/src/components/WebCapture';
 import { Screen } from '@/src/components/Screen';
 import { Actions, Body, Button, Card, CardTitle, Choice, Feedback, Field, Muted, Title } from '@/src/components/ui';
@@ -29,8 +30,8 @@ export default function ErfassenScreen() {
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [date, setDate] = useState('');
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [audio, setAudio] = useState<File | null>(null);
+  const [photo, setPhoto] = useState<CaptureUpload | null>(null);
+  const [audio, setAudio] = useState<CaptureUpload | null>(null);
   const [source, setSource] = useState<CaptureSource | null>(null);
   const [transcript, setTranscript] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<DraftRow[] | null>(null);
@@ -85,7 +86,7 @@ export default function ErfassenScreen() {
     }));
   }
 
-  async function runCapture(kind: 'photo' | 'dictation', file: File | null) {
+  async function runCapture(kind: 'photo' | 'dictation', file: CaptureUpload | null) {
     if (!store.householdId) {
       setError('Leg zuerst einen Haushalt an.');
       return;
@@ -104,8 +105,7 @@ export default function ErfassenScreen() {
     clearResult();
     const result = await requestCapture({
       kind,
-      file,
-      filename: file.name || (kind === 'photo' ? 'foto.jpg' : 'diktat.webm'),
+      upload: file,
       householdId: store.householdId,
       phase: store.phase,
       consent: store.consent,
@@ -217,10 +217,10 @@ export default function ErfassenScreen() {
       />
       {saved ? <Feedback tone="good">{saved}</Feedback> : null}
       {error ? <Feedback tone="bad">{error}</Feedback> : null}
-      {!store.consent && mode !== 'manuell' ? (
+      {!store.consent ? (
         <Card>
           <CardTitle>Einwilligung</CardTitle>
-          <Body>Foto, Diktat und die Rezeptidee gehen an Mistral in der EU. Ohne Einwilligung bleibt es beim manuellen Bestand.</Body>
+          <Body>Die Einwilligung gilt für Bestand, Foto, Diktat und Rezeptidee. Ohne sie wird nichts gespeichert, auch nicht von Hand.</Body>
           <Button label="Einwilligung erteilen" onPress={() => store.setConsent(true)} testID="einwilligung-erfassen" />
         </Card>
       ) : null}
@@ -248,10 +248,11 @@ export default function ErfassenScreen() {
               <WebFileButton
                 accept="image/jpeg,image/png,image/webp"
                 disabled={busy || !store.consent}
-                label={photo ? photo.name : 'Foto wählen'}
-                onFile={setPhoto}
+                label={photo ? photo.filename : 'Foto wählen'}
+                onFile={(file) => setPhoto({ kind: 'blob', file, filename: file.name || 'foto.jpg' })}
                 testID="foto-datei"
               />
+              <NativePhotoButtons disabled={busy || !store.consent} onFile={setPhoto} />
               <Button
                 disabled={busy || !store.consent}
                 label={busy ? 'Wird gelesen …' : 'Foto auswerten'}
@@ -270,12 +271,16 @@ export default function ErfassenScreen() {
           <Muted>Gesprochener Einkauf. Die Sprache wird in der EU transkribiert und danach in Positionen zerlegt.</Muted>
           {ai ? (
             <>
-              <WebRecordButton disabled={busy || !store.consent} onFile={setAudio} />
+              <WebRecordButton
+                disabled={busy || !store.consent}
+                onFile={(file) => setAudio({ kind: 'blob', file, filename: file.name || 'aufnahme.webm' })}
+              />
+              <NativeRecordButton disabled={busy || !store.consent} onFile={setAudio} />
               <WebFileButton
                 accept="audio/webm,audio/wav,audio/mpeg,audio/mp4,audio/ogg"
                 disabled={busy || !store.consent}
-                label={audio ? audio.name : 'Audiodatei wählen'}
-                onFile={setAudio}
+                label={audio ? audio.filename : 'Audiodatei wählen'}
+                onFile={(file) => setAudio({ kind: 'blob', file, filename: file.name || 'aufnahme.webm' })}
                 testID="diktat-datei"
               />
               <Button

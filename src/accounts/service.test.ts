@@ -114,6 +114,18 @@ test('account, consent, invite code, export, and delete survive a new process', 
   assert.equal(stored.includes('Ada') || stored.includes('"ada"'), false);
 });
 
+test('two members cannot drop each other when they write at once', async () => {
+  const [left, right] = await Promise.all([
+    call('POST', null, { action: 'register', username: 'cecil', password: 'password12' }),
+    call('POST', null, { action: 'register', username: 'dora', password: 'password12' }),
+  ]);
+  assert.equal(left.status, 200);
+  assert.equal(right.status, 200);
+  const stored = readFileSync(file, 'utf8');
+  assert.match(stored, /"cecil"/);
+  assert.match(stored, /"dora"/);
+});
+
 function item(householdId: string, accountId: string, id: string) {
   return {
     id,

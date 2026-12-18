@@ -1,5 +1,23 @@
+import { Platform } from 'react-native';
+import { authorizationHeader } from './accounts/session';
+import { configuredApiOrigin, resolveApiUrl } from './api-origin';
 import { normalizeCommittedItem } from './capture/policy';
 import type { CaptureDraft, CaptureItem, CaptureSource } from './capture/types';
+
+export type CaptureUpload =
+  | { kind: 'blob'; file: Blob; filename: string }
+  | { kind: 'uri'; uri: string; filename: string; type: string };
+
+function apiUrl(path: string): string {
+  return resolveApiUrl(path, Platform.OS, configuredApiOrigin());
+}
+
+function originError(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message === 'api_origin_missing') {
+    return 'Diese App braucht einen API-Server. Der Build hat keinen gesetzt.';
+  }
+  return fallback;
+}
 
 export type { CaptureDraft, CaptureItem, CaptureSource };
 
@@ -23,7 +41,7 @@ export function captureErrorText(code: string | undefined): string {
 
 export async function readCaptureHealth(): Promise<{ aiConfigured: boolean; eu: string } | null> {
   try {
-    const response = await fetch('/api/capture/health');
+    const response = await fetch(apiUrl('/api/capture/health'));
     if (!response.ok) return null;
     const body = (await response.json()) as { aiConfigured?: unknown; eu?: unknown };
     if (typeof body.aiConfigured !== 'boolean' || typeof body.eu !== 'string') return null;
@@ -35,24 +53,23 @@ export async function readCaptureHealth(): Promise<{ aiConfigured: boolean; eu: 
 
 export async function requestCapture(input: {
   kind: 'photo' | 'dictation';
-  file: Blob;
-  filename: string;
+  upload: CaptureUpload;
   householdId: string;
   phase: string;
   consent: boolean;
 }): Promise<{ ok: true; draft: CaptureDraft } | { ok: false; error: string }> {
   const body = new FormData();
-  body.set('householdId', input.householdId);
-  body.set('file', input.file, input.filename);
+  body.append('householdId', input.householdId);
+  appendUpload(body, input.upload);
   let response: Response;
   try {
-    response = await fetch(input.kind === 'photo' ? '/api/capture/photo' : '/api/capture/dictation', {
+    response = await fetch(apiUrl(input.kind === 'photo' ? '/api/capture/photo' : '/api/capture/dictation'), {
       method: 'POST',
-      headers: sessionHeader(),
+      headers: authorizationHeader(),
       body,
     });
-  } catch {
-    return { ok: false, error: captureErrorText(undefined) };
+  } catch (error) {
+    return { ok: false, error: originError(error, captureErrorText(undefined)) };
   }
   let payload: unknown;
   try {
@@ -75,16 +92,16 @@ export async function requestRecipe(input: {
 }): Promise<{ ok: true; title: string; text: string } | { ok: false; error: string }> {
   let response: Response;
   try {
-    response = await fetch('/api/recipe', {
+    response = await fetch(apiUrl('/api/recipe'), {
       method: 'POST',
       headers: {
-        ...sessionHeader(),
+        ...authorizationHeader(),
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ names: input.names }),
     });
-  } catch {
-    return { ok: false, error: 'Die Rezeptidee ist nicht verfügbar.' };
+  } catch (error) {
+    return { ok: false, error: originError(error, 'Die Rezeptidee ist nicht verfügbar.') };
   }
   let payload: unknown;
   try {
@@ -115,10 +132,12 @@ export function acceptDraft(
   }
 }
 
-function sessionHeader(): Record<string, string> {
-  if (typeof localStorage === 'undefined') return {};
-  const token = localStorage.getItem('retteria-session');
-  return token ? { Authorization: `Bearer ${token}` } : {};
+function appendUpload(body: FormData, upload: CaptureUpload) {
+  if (upload.kind === 'blob') {
+    body.append('file', upload.file, upload.filename);
+    return;
+  }
+  body.append('file', { uri: upload.uri, name: upload.filename, type: upload.type } as unknown as Blob);
 }
 
 function isDraft(value: unknown): value is CaptureDraft {

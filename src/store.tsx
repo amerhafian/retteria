@@ -1,9 +1,11 @@
+import { usePathname } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { AccountBar } from './accounts/AccountBar';
 import { AuthGate } from './accounts/AuthGate';
 import { attachAccountBridge } from './accounts/bridge';
-import { accountRequest, readSessionToken, writeSessionToken } from './accounts/client';
+import { accountRequest, writeSessionToken } from './accounts/client';
+import { hydrateSessionToken } from './accounts/session';
 import { memberEmail, type AccountView } from './accounts/service';
 import { berlinToday, type Product, type ProductInput } from './domain';
 import type { HouseholdDirectory } from './roles/data/directory';
@@ -74,6 +76,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [consent, setConsentState] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const path = usePathname();
+  const privacy = path === '/datenschutz';
 
   if (!directoryRef.current) {
     const directory = createHouseholdDirectory();
@@ -115,21 +119,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => directory.subscribe(() => setRevision((value) => value + 1)), [directory]);
 
   useEffect(() => {
-    const token = readSessionToken();
-    if (!token) {
-      setStatus('signed-out');
-      return;
-    }
-    tokenRef.current = token;
-    void accountRequest(token).then((result) => {
+    let cancelled = false;
+    void (async () => {
+      const token = await hydrateSessionToken();
+      if (cancelled) return;
+      if (!token) {
+        setStatus('signed-out');
+        return;
+      }
+      tokenRef.current = token;
+      const result = await accountRequest(token);
+      if (cancelled) return;
       if (!result.ok || !result.view?.account.id) {
-        writeSessionToken(null);
+        await writeSessionToken(null);
         tokenRef.current = null;
         setStatus('signed-out');
         return;
       }
       apply(result.view, result.token || token);
-    });
+    })();
+    return () => {
+      cancelled = true;
+    };
     // The directory instance is stable for the lifetime of the provider.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [directory]);
@@ -256,7 +267,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   return (
     <StoreContext.Provider value={value}>
       {status === 'loading' ? <Text style={{ padding: 24 }}>Wird geladen …</Text> : null}
-      {status === 'signed-out' ? <AuthGate busy={busy} error={authError} onSubmit={(mode, username, password) => void submit(mode, username, password)} /> : null}
+      {status === 'signed-out' && !privacy ? (
+        <AuthGate busy={busy} error={authError} onSubmit={(mode, username, password) => void submit(mode, username, password)} />
+      ) : null}
+      {status === 'signed-out' && privacy ? children : null}
       {status === 'ready' && view ? (
         <>
           <AccountBar
