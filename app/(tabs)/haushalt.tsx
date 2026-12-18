@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform } from 'react-native';
+import { downloadAccountExport } from '@/src/accounts/download-export';
 import { Screen } from '@/src/components/Screen';
 import { Actions, Body, Button, Card, CardTitle, Choice, Feedback, Field, Muted, Title } from '@/src/components/ui';
 import { useHouseholdScreen } from '@/src/roles/useHouseholdScreen';
@@ -17,15 +17,7 @@ export default function HaushaltScreen() {
   void store.revision;
 
   function downloadExport() {
-    const json = store.exportData();
-    if (Platform.OS !== 'web') return;
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'retteria-auskunft.json';
-    link.click();
-    URL.revokeObjectURL(url);
+    void downloadAccountExport(store.exportData());
   }
 
   return (
