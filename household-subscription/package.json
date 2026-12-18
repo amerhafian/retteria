@@ -1,0 +1,18 @@
+{
+  "name": "household-subscription",
+  "private": true,
+  "type": "module",
+  "description": "Retteria household trial, monthly plan, and store billing ports.",
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.ts",
+    "typecheck": "tsc --noEmit",
+    "abo": "node --experimental-strip-types src/abo/server.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.3",
+    "typescript": "^5.9.3"
+  }
+}
