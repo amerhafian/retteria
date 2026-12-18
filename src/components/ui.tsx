@@ -1,33 +1,59 @@
 import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { colors } from '../theme';
+import { displayFont } from './type';
+
+const accentClass: Record<string, string> = {
+  [colors.fruit]: 'bg-fruit',
+  [colors.week]: 'bg-week',
+  [colors.leaf]: 'bg-leaf',
+  [colors.brown]: 'bg-ink',
+  [colors.line]: 'bg-line',
+};
 
 export function Title({ children }: { children: string }) {
   return (
-    <Text accessibilityRole="header" style={styles.title}>
+    <Text accessibilityRole="header" className="mb-2 text-[34px] leading-10 text-ink" style={{ fontFamily: displayFont }}>
       {children}
     </Text>
   );
 }
 
 export function Body({ children }: { children: ReactNode }) {
-  return <Text style={styles.body}>{children}</Text>;
+  return <Text className="mb-3 text-[16px] leading-6 text-ink">{children}</Text>;
 }
 
 export function Muted({ children }: { children: ReactNode }) {
-  return <Text style={styles.muted}>{children}</Text>;
+  return <Text className="mb-3 text-[14px] leading-5 text-inkSoft">{children}</Text>;
 }
 
-export function Feedback({ tone, children }: { tone: 'good' | 'bad'; children: string }) {
-  return <Text style={tone === 'good' ? styles.good : styles.bad}>{children}</Text>;
+export function Feedback({ tone, children, testID }: { tone: 'good' | 'bad'; children: string; testID?: string }) {
+  const good = tone === 'good';
+  return (
+    <View className={`mb-3 rounded-2xl px-3.5 py-3 ${good ? 'bg-leaf/10' : 'bg-fruit/10'}`} testID={testID}>
+      <Text className={`text-[15px] font-semibold leading-5 ${good ? 'text-leaf' : 'text-fruit'}`}>{children}</Text>
+    </View>
+  );
 }
 
 export function Card({ children, accent }: { children: ReactNode; accent?: string }) {
-  return <View style={[styles.card, { borderLeftColor: accent ?? colors.line }]}>{children}</View>;
+  const tone = accentClass[accent ?? colors.line] ?? 'bg-line';
+  return (
+    <View className="mb-3 overflow-hidden rounded-3xl border border-line bg-card">
+      <View className="flex-row">
+        <View className={`w-1.5 ${tone}`} />
+        <View className="flex-1 px-4 py-4">{children}</View>
+      </View>
+    </View>
+  );
 }
 
 export function CardTitle({ children }: { children: string }) {
-  return <Text style={styles.cardTitle}>{children}</Text>;
+  return (
+    <Text className="mb-1 text-[20px] leading-6 text-ink" style={{ fontFamily: displayFont }}>
+      {children}
+    </Text>
+  );
 }
 
 export function Button({
@@ -45,32 +71,20 @@ export function Button({
   tone?: 'primary' | 'quiet' | 'danger';
   block?: boolean;
 }) {
+  const surface =
+    tone === 'primary' ? 'border-ink bg-ink' : tone === 'danger' ? 'border-fruit bg-card' : 'border-line bg-card';
+  const text = tone === 'primary' ? 'text-cream' : tone === 'danger' ? 'text-fruit' : 'text-ink';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
+      className={`min-h-11 items-center justify-center self-stretch rounded-full border px-2.5 py-2.5 active:opacity-80 ${surface} ${
+        block ? 'mt-3' : ''
+      } ${disabled ? 'opacity-40' : ''}`}
       disabled={disabled}
       onPress={onPress}
-      testID={testID}
-      style={({ pressed }) => [
-        styles.button,
-        block && styles.block,
-        block && styles.blockGap,
-        tone === 'primary' && styles.primary,
-        tone === 'quiet' && styles.quiet,
-        tone === 'danger' && styles.danger,
-        disabled && styles.disabled,
-        pressed && !disabled && styles.pressed,
-      ]}>
-      <Text
-        style={[
-          styles.buttonText,
-          tone === 'primary' && styles.primaryText,
-          tone === 'quiet' && styles.quietText,
-          tone === 'danger' && styles.dangerText,
-        ]}>
-        {label}
-      </Text>
+      testID={testID}>
+      <Text className={`text-center text-[14px] font-bold leading-4 ${text}`}>{label}</Text>
     </Pressable>
   );
 }
@@ -85,18 +99,20 @@ export function Choice<T extends string>({
   onChange: (id: T) => void;
 }) {
   return (
-    <View style={styles.choiceRow}>
+    <View className="mb-4 flex-row gap-1 rounded-full bg-ink/10 p-1">
       {options.map((option) => {
         const selected = option.id === value;
         return (
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ selected }}
+            className={`min-h-10 flex-1 items-center justify-center rounded-full px-2 py-2 ${selected ? 'bg-ink' : ''}`}
             key={option.id}
             onPress={() => onChange(option.id)}
-            style={[styles.choice, selected && styles.choiceOn]}
             testID={option.testID}>
-            <Text style={[styles.choiceText, selected && styles.choiceTextOn]}>{option.label}</Text>
+            <Text className={`text-center text-[13px] font-bold leading-4 ${selected ? 'text-cream' : 'text-ink'}`}>
+              {option.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -120,15 +136,15 @@ export function Field({
   multiline?: boolean;
 }) {
   return (
-    <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+    <View className="mb-3">
+      <Text className="mb-1.5 text-[13px] font-semibold text-inkSoft">{label}</Text>
       <TextInput
         autoCorrect={false}
+        className={`rounded-2xl border border-line bg-white px-3.5 py-3 text-[16px] text-ink ${multiline ? 'min-h-[88px]' : ''}`}
         multiline={multiline}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.brownSoft}
-        style={[styles.input, multiline && styles.multiline]}
         testID={testID}
         textAlignVertical={multiline ? 'top' : 'center'}
         value={value}
@@ -138,153 +154,5 @@ export function Field({
 }
 
 export function Actions({ children }: { children: ReactNode }) {
-  return <View style={styles.actions}>{children}</View>;
+  return <View className="mt-1 flex-row flex-wrap gap-2 border-t border-line pt-3">{children}</View>;
 }
-
-const styles = StyleSheet.create({
-  title: {
-    color: colors.brown,
-    fontSize: 22,
-    fontWeight: '700',
-    marginBottom: 8,
-  },
-  body: {
-    color: colors.brown,
-    fontSize: 16,
-    lineHeight: 22,
-    marginBottom: 12,
-  },
-  muted: {
-    color: colors.brownSoft,
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 8,
-  },
-  good: {
-    color: colors.leaf,
-    fontSize: 15,
-    fontWeight: '600',
-    marginBottom: 12,
-  },
-  bad: {
-    color: colors.fruit,
-    fontSize: 15,
-    fontWeight: '600',
-    marginBottom: 12,
-  },
-  card: {
-    backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderLeftWidth: 4,
-    borderRadius: 16,
-    borderWidth: 1,
-    marginBottom: 12,
-    padding: 14,
-  },
-  cardTitle: {
-    color: colors.brown,
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  button: {
-    alignSelf: 'flex-start',
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  block: {
-    alignSelf: 'stretch',
-  },
-  blockGap: {
-    marginTop: 12,
-  },
-  primary: {
-    backgroundColor: colors.brown,
-    borderColor: colors.brown,
-  },
-  quiet: {
-    backgroundColor: colors.card,
-    borderColor: colors.line,
-  },
-  danger: {
-    backgroundColor: colors.card,
-    borderColor: colors.fruit,
-  },
-  disabled: {
-    opacity: 0.45,
-  },
-  pressed: {
-    opacity: 0.75,
-  },
-  buttonText: {
-    fontSize: 15,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  primaryText: {
-    color: colors.cream,
-  },
-  quietText: {
-    color: colors.brown,
-  },
-  dangerText: {
-    color: colors.fruit,
-  },
-  choiceRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 16,
-  },
-  choice: {
-    backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    flex: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 10,
-  },
-  choiceOn: {
-    backgroundColor: colors.brown,
-    borderColor: colors.brown,
-  },
-  choiceText: {
-    color: colors.brown,
-    fontSize: 14,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  choiceTextOn: {
-    color: colors.cream,
-  },
-  field: {
-    marginBottom: 12,
-  },
-  fieldLabel: {
-    color: colors.brownSoft,
-    fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  input: {
-    backgroundColor: '#FFFFFF',
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    color: colors.brown,
-    fontSize: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-  },
-  multiline: {
-    minHeight: 88,
-  },
-  actions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 4,
-  },
-});

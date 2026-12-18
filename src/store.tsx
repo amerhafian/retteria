@@ -1,7 +1,6 @@
 import { usePathname } from 'expo-router';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Text } from 'react-native';
-import { AccountBar } from './accounts/AccountBar';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Text, View } from 'react-native';
 import { AuthGate } from './accounts/AuthGate';
 import { attachAccountBridge } from './accounts/bridge';
 import { accountRequest, writeSessionToken } from './accounts/client';
@@ -46,6 +45,8 @@ type Store = {
   deleteProduct: (id: string) => string | null;
   setStatus: (id: string, status: 'verbraucht' | 'entsorgt') => string | null;
   exportData: () => string;
+  logout: () => void;
+  deleteAccount: () => void;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -168,6 +169,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [actor, directory, revision]);
   const entitlements = useMemo(() => entitlementsFor(subscription, new Date()), [subscription, revision]);
 
+  const signOut = useCallback(() => {
+    const token = tokenRef.current;
+    tokenRef.current = null;
+    writeSessionToken(null);
+    if (token) void accountRequest(token, { action: 'logout' });
+    directory.replace(emptyHousehold);
+    setView(null);
+    setActor(null);
+    setSubscription(null);
+    setStatus('signed-out');
+  }, [directory]);
+
+  const deleteAccount = useCallback(() => {
+    const token = tokenRef.current;
+    if (!token) return;
+    void accountRequest(token, { action: 'deleteAccount' }).then(() => signOut());
+  }, [signOut]);
+
   const value = useMemo<Store>(() => {
     const current = actor ?? { id: '', email: 'niemand.user@members.invalid', displayName: '' };
 
@@ -237,8 +256,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return result.ok ? null : householdErrorText(result.error);
       },
       exportData: () => JSON.stringify(view?.export ?? {}, null, 2),
+      logout: signOut,
+      deleteAccount,
     };
-  }, [actor, consent, directory, entitlements, householdId, membership, products, revision, subscription, today, view]);
+  }, [actor, consent, deleteAccount, directory, entitlements, householdId, membership, products, revision, signOut, subscription, today, view]);
 
   async function submit(mode: 'register' | 'login', username: string, password: string) {
     setBusy(true);
@@ -252,48 +273,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     apply(result.view, result.token);
   }
 
-  function signOut() {
-    const token = tokenRef.current;
-    tokenRef.current = null;
-    writeSessionToken(null);
-    if (token) void accountRequest(token, { action: 'logout' });
-    directory.replace(emptyHousehold);
-    setView(null);
-    setActor(null);
-    setSubscription(null);
-    setStatus('signed-out');
-  }
-
   return (
     <StoreContext.Provider value={value}>
-      {status === 'loading' ? <Text style={{ padding: 24 }}>Wird geladen …</Text> : null}
+      {status === 'loading' ? (
+        <View className="flex-1 items-center justify-center bg-cream">
+          <Text className="text-[16px] text-ink">Wird geladen …</Text>
+        </View>
+      ) : null}
       {status === 'signed-out' && !privacy ? (
         <AuthGate busy={busy} error={authError} onSubmit={(mode, username, password) => void submit(mode, username, password)} />
       ) : null}
       {status === 'signed-out' && privacy ? children : null}
-      {status === 'ready' && view ? (
-        <>
-          <AccountBar
-            onCode={(role) => {
-              if (actor) directory.invite(actor, 'einladung@members.invalid', role);
-            }}
-            onConsent={(next) => value.setConsent(next)}
-            onDeleteAccount={() => {
-              const token = tokenRef.current;
-              if (!token) return;
-              void accountRequest(token, { action: 'deleteAccount' }).then(() => signOut());
-            }}
-            onDeleteHousehold={() => {
-              if (actor) directory.deleteHousehold(actor);
-            }}
-            onExport={() => undefined}
-            onJoin={(code) => value.joinHousehold(code)}
-            onLogout={signOut}
-            view={view}
-          />
-          {children}
-        </>
-      ) : null}
+      {status === 'ready' && view ? children : null}
     </StoreContext.Provider>
   );
 }

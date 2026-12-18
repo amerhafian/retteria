@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Platform, View } from 'react-native';
+import { Dock } from '@/src/components/Dock';
 import { colors } from '@/src/theme';
 
 export default function TabLayout() {
@@ -8,20 +8,9 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.cream },
-        tabBarActiveTintColor: colors.brown,
-        tabBarInactiveTintColor: colors.brownSoft,
         tabBarHideOnKeyboard: true,
-        tabBarIcon: ({ color }) => (
-          <View style={{ backgroundColor: color, borderRadius: 5, height: 10, width: 10 }} />
-        ),
-        tabBarItemStyle: { paddingHorizontal: 0 },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        tabBarStyle: {
-          backgroundColor: colors.cream,
-          borderTopColor: colors.line,
-          ...(Platform.OS === 'web' ? { height: 64, paddingBottom: 10 } : null),
-        },
-      }}>
+      }}
+      tabBar={(props) => <Dock {...props} />}>
       <Tabs.Screen name="index" options={{ title: 'Bestand' }} />
       <Tabs.Screen name="erfassen" options={{ title: 'Erfassen' }} />
       <Tabs.Screen name="erinnerung" options={{ title: 'Erinnerung' }} />

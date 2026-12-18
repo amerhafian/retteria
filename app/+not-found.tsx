@@ -1,42 +1,21 @@
 import { Link, Stack } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '@/src/theme';
+import { Text, View } from 'react-native';
+import { Wordmark } from '@/src/components/Wordmark';
+import { displayFont } from '@/src/components/type';
 
 export default function NotFoundScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={styles.container}>
-        <Text accessibilityRole="header" style={styles.title}>
+      <View className="flex-1 items-center justify-center bg-cream px-6">
+        <Wordmark />
+        <Text accessibilityRole="header" className="text-center text-[28px] leading-9 text-ink" style={{ fontFamily: displayFont }}>
           Diese Seite gibt es nicht.
         </Text>
-        <Link href="/" style={styles.link}>
-          <Text style={styles.linkText}>Zum Bestand</Text>
+        <Link href="/" className="mt-4">
+          <Text className="text-[16px] font-bold text-leaf">Zum Bestand</Text>
         </Link>
       </View>
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    alignItems: 'center',
-    backgroundColor: colors.cream,
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  title: {
-    color: colors.brown,
-    fontSize: 22,
-    fontWeight: '700',
-  },
-  link: {
-    marginTop: 16,
-  },
-  linkText: {
-    color: colors.leaf,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-});
