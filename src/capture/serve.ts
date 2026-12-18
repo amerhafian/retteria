@@ -1,3 +1,4 @@
+import { sessionCaptureDecision } from "../accounts/http";
 import { captureDepsFromEnv } from "./app-deps";
 import { handleCapture } from "./handler";
 import type { MistralEnv } from "./mistral";
@@ -6,10 +7,15 @@ export function captureAllowed(phase: string | null, consent: string | null): bo
   return consent === "yes" && (phase === "trial" || phase === "subscribed");
 }
 
-export function serveCapture(request: Request, env: MistralEnv): Promise<Response> {
-  const allowed = captureAllowed(request.headers.get("x-retteria-phase"), request.headers.get("x-retteria-consent"));
+export async function serveCapture(request: Request, env: MistralEnv): Promise<Response> {
+  const decision = await sessionCaptureDecision(request);
+  if (decision !== "allowed") {
+    const status = decision === "denied" ? 403 : 401;
+    const error = decision === "denied" ? "ai_not_included" : "auth_required";
+    return Response.json({ error }, { status });
+  }
   try {
-    return handleCapture(request, captureDepsFromEnv(env, allowed));
+    return handleCapture(request, captureDepsFromEnv(env, true));
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message === "mistral_base_must_be_eu") {

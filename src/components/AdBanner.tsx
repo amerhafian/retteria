@@ -5,7 +5,7 @@ export function AdBanner() {
   return (
     <View accessibilityRole="text" style={styles.ad} testID="ad-banner">
       <Text style={styles.label}>Anzeige</Text>
-      <Text style={styles.text}>Platzhalter für Werbung im freien Tarif.</Text>
+      <Text style={styles.text}>Platzhalter. Es ist kein Werbenetz verbunden.</Text>
     </View>
   );
 }
@@ -15,6 +15,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#EFE6D6',
     borderColor: colors.line,
     borderRadius: 12,
+    borderStyle: 'dashed',
     borderWidth: 1,
     marginBottom: 16,
     padding: 12,

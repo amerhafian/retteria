@@ -29,17 +29,17 @@ Foto und Diktat rufen `/api/capture/photo` und `/api/capture/dictation` auf. Die
 
 Liegt ein Schlüssel, gehen Foto, Transkription und Rezept an `https://api.eu.mistral.ai`. Ein anderer Host wird abgelehnt. Fehlt der Schlüssel, antworten die Routen mit `missing_key` und die App sagt das klar. Es gibt keinen Beispiel-Bestand aus einem Stub.
 
-Die Einwilligung schaltest du im Haushalt. Ohne sie bleiben Foto, Diktat und Rezept aus.
+Ein Konto bleibt nach dem Neuladen erhalten. Anmelden geht mit Name und Passwort, ohne E-Mail. Zwei Browser teilen einen Haushalt nur über einen Code, den der Inhaber erzeugt. Die Einwilligung liegt am Konto. Ohne sie wird kein Produkt, kein Foto und kein Diktat gespeichert. Die Rezeptidee kommt nur von Mistral. Ohne Schlüssel sagt der Screen, dass sie nicht verfügbar ist.
 
 ## Abo
 
 Monatlich pro Haushalt. Die Probe dauert einen Kalendermonat und hat alle Funktionen. Danach bleibt ohne Abo der Bestand, nur von Hand, mit Werbung. Bezahlt behält Erinnerungen, Foto und Diktat, ohne Werbung.
 
-App Store, Play Store und Stripe sind nicht angebunden. Auf dem Screen Abo schaltest du Probe, ohne Abo und eine lokale Monatsvorschau um. Die Vorschau ruft keinen Zahlungsanbieter auf.
+App Store, Play Store und Stripe sind nicht verbunden. Die Funktionen folgen der Probe. Es gibt keinen Schalter, der eine Zahlung vortäuscht.
 
 ## Haushalt
 
-Inhaber, Mitglied und Leser teilen den Bestand. Die Ansicht wechselt die Person in diesem Haushalt. Ein Konto über Geräte gibt es noch nicht. Einladungen bleiben in der Sitzung, es geht keine E-Mail raus. Export lädt die Haushaltsdaten als JSON. Haushalt löschen entfernt Bestand, Mitglieder und Einladungen.
+Inhaber, Mitglied und Leser teilen den Bestand. Erinnerungen gelten drei Tage vor dem Datum, nur für Inhaber und Mitglied, und nur während der Probe. Danach ist die Liste leer, Foto und Diktat bleiben aus. Ein Leser bekommt keine Erinnerung. Push ist nicht verbunden. Export lädt nur die gespeicherten Daten dieses Kontos als JSON. Konto löschen und Haushalt löschen entfernen diese Daten aus dem Speicher. App Store, Play und Stripe sind nicht verbunden, und ohne Mistral-Schlüssel wird kein Modell aufgerufen.
 
 ## Prüfungen
 

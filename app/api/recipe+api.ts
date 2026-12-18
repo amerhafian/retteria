@@ -1,15 +1,17 @@
+import { sessionCaptureDecision } from '../../src/accounts/http';
 import { CaptureFailure } from '../../src/capture/mistral';
 import { readMistralEnv } from '../../src/capture/read-env';
 import { suggestRecipe } from '../../src/capture/recipe';
-import { captureAllowed } from '../../src/capture/serve';
 
 function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!captureAllowed(request.headers.get('x-retteria-phase'), request.headers.get('x-retteria-consent'))) {
-    return json({ error: 'ai_not_included' }, 403);
+  const decision = await sessionCaptureDecision(request);
+  if (decision !== 'allowed') {
+    const status = decision === 'denied' ? 403 : 401;
+    return json({ error: status === 403 ? 'ai_not_included' : 'auth_required' }, status);
   }
   let body: unknown;
   try {

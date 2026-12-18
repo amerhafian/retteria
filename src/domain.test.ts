@@ -76,14 +76,7 @@ test('plan and role gates', () => {
   assert.equal(remindersEnabled('inhaber', 'frei'), false);
 });
 
-test('recipe comes from what is in stock', () => {
-  const idea = recipeFromStock(sampleProducts(today));
-  assert.equal(idea?.title, 'Spinatpfanne mit Joghurt');
-  assert.match(idea?.text ?? '', /Tomaten/);
+test('local code does not invent a recipe', () => {
+  assert.equal(recipeFromStock(sampleProducts(today)), null);
   assert.equal(recipeFromStock([]), null);
-  const rice = recipeFromStock([
-    { id: 'reis', name: 'Reis', quantity: '1 kg', expiresOn: '2027-07-01', status: 'offen' },
-  ]);
-  assert.equal(rice?.title, 'Reste-Pfanne');
-  assert.match(rice?.text ?? '', /Reis/);
 });

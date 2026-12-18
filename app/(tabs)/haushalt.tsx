@@ -6,19 +6,13 @@ import { useHouseholdScreen } from '@/src/roles/useHouseholdScreen';
 import { useStore } from '@/src/store';
 import { colors } from '@/src/theme';
 
-function viewTestId(userId: string): string {
-  if (userId === 'du') return 'rolle-inhaber';
-  if (userId === 'mitglied-1') return 'rolle-mitglied';
-  if (userId === 'leser-1') return 'rolle-leser';
-  return `ansicht-${userId}`;
-}
-
 export default function HaushaltScreen() {
   const store = useStore();
   const screen = useHouseholdScreen(store.directory, store.actor);
   const [householdName, setHouseholdName] = useState('Zuhause');
-  const [email, setEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<'mitglied' | 'leser'>('mitglied');
+  const [joinCode, setJoinCode] = useState('');
+  const [joinError, setJoinError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   void store.revision;
 
@@ -46,28 +40,19 @@ export default function HaushaltScreen() {
       ) : null}
       <Card>
         <CardTitle>Einwilligung</CardTitle>
-        <Body>Foto, Diktat und die Rezeptidee laufen über Mistral in der EU. Ein Training mit diesen Daten ist nicht Teil des Aufrufs.</Body>
+        <Body>Die Einwilligung gilt für Bestand, Foto, Diktat und Rezeptidee. Gespeichert werden Konto, Zeitpunkt und dieser Umfang.</Body>
         <Button
           label={store.consent ? 'Einwilligung zurückziehen' : 'Einwilligung erteilen'}
           onPress={() => store.setConsent(!store.consent)}
           testID="haushalt-einwilligung"
           tone={store.consent ? 'quiet' : 'primary'}
         />
-        <Muted>{store.consent ? 'Einwilligung liegt vor.' : 'Ohne Einwilligung bleibt die Erfassung manuell.'}</Muted>
+        <Muted>{store.consent ? 'Einwilligung liegt vor.' : 'Ohne Einwilligung wird nichts gespeichert.'}</Muted>
       </Card>
       {screen.model.kind === 'home' ? (
         <Card accent={colors.brown}>
           <CardTitle>{screen.model.householdName}</CardTitle>
-          <Muted>Ansicht als Person in diesem Haushalt. Ein Konto über Geräte gibt es in diesem Stand nicht.</Muted>
-          <Choice
-            onChange={store.setActorId}
-            options={screen.model.members.map((member) => ({
-              id: member.userId,
-              label: member.displayName,
-              testID: viewTestId(member.userId),
-            }))}
-            value={store.actor.id}
-          />
+          <Muted>{store.actor.displayName}</Muted>
           <Body>{`${screen.model.roleLabel}. ${screen.model.description}`}</Body>
           <Muted>{screen.model.sharedInventoryNote}</Muted>
         </Card>
@@ -84,6 +69,18 @@ export default function HaushaltScreen() {
           ))}
           <Field label="Name" onChangeText={setHouseholdName} testID="haushalt-name" value={householdName} />
           <Button label="Haushalt anlegen" onPress={() => screen.onCreate(householdName)} testID="haushalt-anlegen" />
+          <Field label="Code" onChangeText={setJoinCode} placeholder="Einladungscode" testID="haushalt-code" value={joinCode} />
+          <Button
+            label="Code eingeben"
+            onPress={() => {
+              void store.joinHousehold(joinCode).then((problem) => {
+                setJoinError(problem);
+                if (!problem) setJoinCode('');
+              });
+            }}
+            testID="haushalt-beitreten"
+            tone="quiet"
+          />
         </Card>
       ) : null}
       {screen.model.kind === 'home' ? (
@@ -92,7 +89,7 @@ export default function HaushaltScreen() {
           {screen.model.members.map((member) => (
             <Card key={member.userId}>
               <CardTitle>{member.displayName}</CardTitle>
-              <Muted>{`${member.roleLabel} · ${member.email}`}</Muted>
+              <Muted>{member.roleLabel}</Muted>
               {member.canSetRole ? (
                 <Choice
                   onChange={(role) => screen.onSetRole(member.userId, role)}
@@ -116,14 +113,7 @@ export default function HaushaltScreen() {
           {screen.model.canInvite ? (
             <Card>
               <CardTitle>Einladen</CardTitle>
-              <Muted>Die Einladung bleibt im Haushalt. Es wird keine E-Mail verschickt.</Muted>
-              <Field
-                label="E-Mail"
-                onChangeText={setEmail}
-                placeholder="name@example.com"
-                testID="einladung-name"
-                value={email}
-              />
+              <Muted>Der Code gilt für ein anderes Konto. Es wird keine E-Mail verschickt.</Muted>
               <Choice
                 onChange={setInviteRole}
                 options={[
@@ -133,24 +123,18 @@ export default function HaushaltScreen() {
                 value={inviteRole}
               />
               <Button
-                label="Einladen"
-                onPress={() => {
-                  const result = screen.onInvite(email, inviteRole);
-                  if (result.ok) setEmail('');
-                }}
+                label="Code erzeugen"
+                onPress={() => screen.onInvite('einladung@members.invalid', inviteRole)}
                 testID="haushalt-einladen"
               />
-              {screen.model.outgoingInvites.map((invite) => (
-                <Card key={invite.id}>
-                  <Body>{`${invite.email} · ${invite.roleLabel}`}</Body>
-                  <Button label="Zurückziehen" onPress={() => screen.onRevokeInvite(invite.id)} tone="quiet" />
-                </Card>
+              {store.codes.map((invite) => (
+                <Body key={invite.code}>{`${invite.role} · ${invite.code}`}</Body>
               ))}
             </Card>
           ) : null}
           <Card>
             <CardTitle>Auskunft</CardTitle>
-            <Muted>Export der Haushaltsdaten, die in dieser Sitzung liegen.</Muted>
+            <Muted>Export nur für dieses Konto, aus den gespeicherten Daten.</Muted>
             <Button label="Daten exportieren" onPress={downloadExport} testID="haushalt-export" tone="quiet" />
           </Card>
           {screen.model.canDelete ? (

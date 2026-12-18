@@ -163,30 +163,7 @@ export function sampleProducts(today: string): Product[] {
   ];
 }
 
-function hasName(products: Product[], part: string): boolean {
-  return products.some((product) => product.name.toLowerCase().includes(part));
-}
-
-export function recipeFromStock(products: Product[]): { title: string; text: string } | null {
-  const open = products.filter((product) => product.status === 'offen').sort(byDateThenName);
-  if (open.length === 0) return null;
-  if (hasName(open, 'spinat') && hasName(open, 'joghurt')) {
-    const veg = hasName(open, 'tomaten') ? 'Spinat und Tomaten' : 'Spinat';
-    return {
-      title: 'Spinatpfanne mit Joghurt',
-      text: `${veg} anbraten, Joghurt unterziehen.`,
-    };
-  }
-  if (hasName(open, 'eier') && hasName(open, 'spinat')) {
-    return {
-      title: 'Spinat-Omelett',
-      text: 'Eier stocken lassen und den Spinat unterheben.',
-    };
-  }
-  const names = open.slice(0, 3).map((product) => product.name);
-  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`;
-  return {
-    title: 'Reste-Pfanne',
-    text: `Nimm ${list}, bevor das Datum kommt.`,
-  };
+/** Recipe text is produced only by the EU Mistral route. This never invents one. */
+export function recipeFromStock(_products: Product[]): { title: string; text: string } | null {
+  return null;
 }

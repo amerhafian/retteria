@@ -48,10 +48,7 @@ export async function requestCapture(input: {
   try {
     response = await fetch(input.kind === 'photo' ? '/api/capture/photo' : '/api/capture/dictation', {
       method: 'POST',
-      headers: {
-        'x-retteria-phase': input.phase,
-        'x-retteria-consent': input.consent ? 'yes' : 'no',
-      },
+      headers: sessionHeader(),
       body,
     });
   } catch {
@@ -81,29 +78,26 @@ export async function requestRecipe(input: {
     response = await fetch('/api/recipe', {
       method: 'POST',
       headers: {
+        ...sessionHeader(),
         'Content-Type': 'application/json',
-        'x-retteria-phase': input.phase,
-        'x-retteria-consent': input.consent ? 'yes' : 'no',
       },
       body: JSON.stringify({ names: input.names }),
     });
   } catch {
-    return { ok: false, error: captureErrorText(undefined) };
+    return { ok: false, error: 'Die Rezeptidee ist nicht verfügbar.' };
   }
   let payload: unknown;
   try {
     payload = await response.json();
   } catch {
-    return { ok: false, error: captureErrorText(undefined) };
+    return { ok: false, error: 'Die Rezeptidee ist nicht verfügbar.' };
   }
-  if (!response.ok) {
-    const code = payload && typeof payload === 'object' && 'error' in payload ? String((payload as { error: unknown }).error) : '';
-    return { ok: false, error: captureErrorText(code) };
+  if (!response.ok || !payload || typeof payload !== 'object') {
+    return { ok: false, error: 'Die Rezeptidee ist nicht verfügbar.' };
   }
-  if (!payload || typeof payload !== 'object') return { ok: false, error: captureErrorText('invalid_model_json') };
   const title = 'title' in payload && typeof payload.title === 'string' ? payload.title : '';
   const text = 'text' in payload && typeof payload.text === 'string' ? payload.text : '';
-  if (!title || !text) return { ok: false, error: captureErrorText('invalid_model_json') };
+  if (!title || !text) return { ok: false, error: 'Die Rezeptidee ist nicht verfügbar.' };
   return { ok: true, title, text };
 }
 
@@ -119,6 +113,12 @@ export function acceptDraft(
     if (message === 'photo_best_before_required') return { ok: false, error: 'Beim Foto fehlt das Datum.' };
     return { ok: false, error: 'Die Position ist unvollständig.' };
   }
+}
+
+function sessionHeader(): Record<string, string> {
+  if (typeof localStorage === 'undefined') return {};
+  const token = localStorage.getItem('retteria-session');
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 function isDraft(value: unknown): value is CaptureDraft {

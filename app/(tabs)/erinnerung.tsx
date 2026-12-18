@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { StyleSheet, Text } from 'react-native';
 import { requestRecipe } from '@/src/capture-client';
 import { AdBanner } from '@/src/components/AdBanner';
 import { Screen } from '@/src/components/Screen';
@@ -73,13 +74,13 @@ export default function ErinnerungScreen() {
       <Title>Erinnerung</Title>
       <Body>
         {remind
-          ? 'Drei Tage vor Ablauf, an Inhaber und Mitglieder. Eine Push-Zustellung gibt es in diesem Stand nicht.'
+          ? 'Drei Tage vor Ablauf, an Inhaber und Mitglieder. Push ist nicht verbunden.'
           : 'Als Leser siehst du die Rezeptidee. Eine Erinnerung bekommst du nicht.'}
       </Body>
       {remind ? (
         <Card accent={colors.fruit}>
           <CardTitle>Läuft bald ab</CardTitle>
-          {due.length === 0 ? <Muted>In den nächsten drei Tagen läuft nichts ab.</Muted> : null}
+          {due.length === 0 ? <Text style={styles.empty}>In den nächsten drei Tagen läuft nichts ab.</Text> : null}
           {due.map((product) => (
             <Body key={product.id}>{`${product.name}, ${product.quantity}, ${dateLabel(product.expiresOn, store.today)}`}</Body>
           ))}
@@ -106,3 +107,13 @@ export default function ErinnerungScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  empty: {
+    color: colors.brownSoft,
+    fontSize: 14,
+    lineHeight: 22,
+    paddingVertical: 24,
+    textAlign: 'center',
+  },
+});

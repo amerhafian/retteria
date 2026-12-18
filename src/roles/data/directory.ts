@@ -172,6 +172,71 @@ export class HouseholdDirectory {
     return ok({ ...member });
   }
 
+  admit(actor: Person, person: Person, role: string): Result<Member> {
+    const context = this.actorContext(actor);
+    if (!context.ok) return context;
+    if (!canInvite(context.value.member.role)) return err("keine-berechtigung");
+    if (!isAssignableRole(role)) return err("rolle-ungueltig");
+    const next = normalizePerson(person);
+    if (!next) return err("person-fehlt");
+    if (this.userHousehold.has(next.id)) return err("bereits-im-haushalt");
+    if (this.memberByEmail(next.email)) return err("person-schon-im-haushalt");
+    const member: Member = { ...next, role, joinedAt: this.now() };
+    this.members.set(context.value.householdId, [...this.membersOf(context.value.householdId), member]);
+    this.userHousehold.set(next.id, context.value.householdId);
+    this.emit();
+    return ok({ ...member });
+  }
+
+  depart(actor: Person): Result<void> {
+    const person = normalizePerson(actor);
+    if (!person) return err("person-fehlt");
+    const context = this.actorContext(person);
+    if (!context.ok) return context;
+    if (context.value.member.role === "inhaber") return this.deleteHousehold(person);
+    this.members.set(
+      context.value.householdId,
+      this.membersOf(context.value.householdId).filter((member) => member.id !== person.id),
+    );
+    this.userHousehold.delete(person.id);
+    this.emit();
+    return ok(undefined);
+  }
+
+  replaceItems(actor: Person, items: InventoryItem[]): Result<void> {
+    const context = this.actorContext(actor);
+    if (!context.ok) return context;
+    if (!canEditInventory(context.value.member.role)) return err("keine-berechtigung");
+    const next = new Map<string, InventoryItem>();
+    for (const item of items) {
+      const name = item.name.trim();
+      const quantity = item.quantity.trim();
+      if (item.householdId !== context.value.householdId || !item.id.trim() || next.has(item.id)) {
+        return err("keine-berechtigung");
+      }
+      if (!name || !quantity || name.length > ITEM_NAME_MAX || quantity.length > QUANTITY_MAX) return err("artikel-name-fehlt");
+      if (item.expiresOn !== null && !isIsoDate(item.expiresOn)) return err("datum-ungueltig");
+      if (!isInventoryStatus(item.status)) return err("status-ungueltig");
+      next.set(item.id, { ...item, name, quantity });
+    }
+    for (const [id, item] of this.items) {
+      if (item.householdId === context.value.householdId) this.items.delete(id);
+    }
+    for (const [id, item] of next) this.items.set(id, item);
+    this.emit();
+    return ok(undefined);
+  }
+
+  replace(data: HouseholdData): void {
+    this.households.clear();
+    this.members.clear();
+    this.userHousehold.clear();
+    this.invites.clear();
+    this.items.clear();
+    this.load(data);
+    this.emit();
+  }
+
   removeMember(actor: Person, userId: string): Result<void> {
     const context = this.actorContext(actor);
     if (!context.ok) return context;
@@ -309,6 +374,17 @@ export class HouseholdDirectory {
     this.items.set(itemId, updated);
     this.emit();
     return ok({ ...updated });
+  }
+
+  deleteItem(actor: Person, itemId: string): Result<void> {
+    const context = this.actorContext(actor);
+    if (!context.ok) return context;
+    if (!canEditInventory(context.value.member.role)) return err("keine-berechtigung");
+    const current = this.items.get(itemId);
+    if (!current || current.householdId !== context.value.householdId) return err("artikel-nicht-gefunden");
+    this.items.delete(itemId);
+    this.emit();
+    return ok(undefined);
   }
 
   listInventory(actor: Person): Result<InventoryItem[]> {
