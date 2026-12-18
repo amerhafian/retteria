@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Retteria Erfassen</title>
+    <link rel="stylesheet" href="/capture.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="brand">Retteria</p>
+        <h1>Erfassen</h1>
+        <p>Foto vom Produkt oder vom Mindesthaltbarkeitsdatum, oder eine gesprochene Einkaufsliste. Rückfrage nur bei Unsicherheit.</p>
+      </header>
+      <p id="banner" class="banner" hidden></p>
+      <form id="context">
+        <label>
+          Haushalt
+          <input id="household" name="householdId" type="text" required maxlength="80" autocomplete="off" value="demo" />
+        </label>
+      </form>
+      <section class="panel">
+        <h2>Foto</h2>
+        <label>
+          Produkt oder MHD
+          <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" />
+        </label>
+        <button id="photo-send" type="button">Foto auswerten</button>
+      </section>
+      <section class="panel">
+        <h2>Diktat</h2>
+        <button id="record" class="secondary" type="button">Aufnahme starten</button>
+        <label>
+          Oder eine Audiodatei
+          <input id="audio" type="file" accept="audio/*,video/webm" />
+        </label>
+        <button id="audio-send" type="button">Diktat auswerten</button>
+      </section>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+      <section id="result" class="panel" hidden></section>
+    </main>
+    <script src="/capture.js" type="module"></script>
+  </body>
+</html>
