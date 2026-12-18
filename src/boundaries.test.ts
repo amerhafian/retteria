@@ -18,19 +18,14 @@ function files(dir: string): string[] {
   return found;
 }
 
-test('the Mistral key is named only on the server and in docs', () => {
-  const allowedKey = new Set([
-    'app/api/mistral+api.ts',
-    'README.md',
-    '.env.example',
-    'src/boundaries.test.ts',
-  ]);
-  const allowedStub = new Set([
-    'app/api/mistral+api.ts',
-    'src/mistral-stub.ts',
-    'src/mistral-stub.test.ts',
-    'src/boundaries.test.ts',
-  ]);
+function keyAllowed(rel: string): boolean {
+  if (rel.startsWith('app/api/')) return true;
+  if (rel.startsWith('src/capture/')) return true;
+  if (rel.endsWith('.test.ts')) return true;
+  return rel === 'README.md' || rel === '.env.example' || rel === 'src/boundaries.test.ts';
+}
+
+test('the Mistral key stays on the server', () => {
   const hits: string[] = [];
   for (const path of files(root)) {
     const bytes = readFileSync(path);
@@ -39,8 +34,9 @@ test('the Mistral key is named only on the server and in docs', () => {
     const rel = relative(root, path).split(sep).join('/');
     const publicKey = ['EXPO', 'PUBLIC', 'MISTRAL'].join('_');
     if (source.includes(publicKey)) hits.push(`${rel} exposes the key prefix`);
-    if (source.includes('MISTRAL_API_KEY') && !allowedKey.has(rel)) hits.push(rel);
-    if (source.includes('mistral-stub') && !allowedStub.has(rel)) hits.push(`${rel} imports the stub`);
+    if (source.includes('MISTRAL_API_KEY') && !keyAllowed(rel)) hits.push(rel);
+    const stubName = ['mistral', 'stub'].join('-');
+    if (rel !== 'src/boundaries.test.ts' && source.includes(stubName)) hits.push(`${rel} keeps the stub`);
   }
   assert.deepEqual(hits, []);
 });

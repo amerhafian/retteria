@@ -17,7 +17,7 @@ import {
   sampleProducts,
   showsAds,
   urgency,
-} from './domain.ts';
+} from './domain';
 
 const today = '2026-12-18';
 

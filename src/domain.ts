@@ -6,7 +6,7 @@ export type Product = {
   id: string;
   name: string;
   quantity: string;
-  expiresOn: string;
+  expiresOn: string | null;
   status: 'offen' | 'verbraucht' | 'entsorgt';
 };
 
@@ -89,7 +89,8 @@ export function urgency(expiresOn: string, today: string): Urgency {
   return 'spaeter';
 }
 
-export function dateLabel(expiresOn: string, today: string): string {
+export function dateLabel(expiresOn: string | null, today: string): string {
+  if (!expiresOn) return 'ohne Datum';
   if (expiresOn < today) return `abgelaufen am ${formatDe(expiresOn)}`;
   if (expiresOn === today) return 'heute';
   return `bis ${formatDe(expiresOn)}`;
@@ -116,21 +117,30 @@ export function remindersEnabled(role: Role, plan: PlanChoice): boolean {
 }
 
 function byDateThenName(a: Product, b: Product): number {
-  return a.expiresOn.localeCompare(b.expiresOn) || a.name.localeCompare(b.name, 'de');
+  const left = a.expiresOn ?? '9999-99-99';
+  const right = b.expiresOn ?? '9999-99-99';
+  return left.localeCompare(right) || a.name.localeCompare(b.name, 'de');
+}
+
+function bucket(expiresOn: string | null, today: string): Urgency {
+  if (!expiresOn) return 'spaeter';
+  return urgency(expiresOn, today);
 }
 
 export function groupByUrgency(products: Product[], today: string): Record<Urgency, Product[]> {
   const open = products.filter((product) => product.status === 'offen').sort(byDateThenName);
   return {
-    heute: open.filter((product) => urgency(product.expiresOn, today) === 'heute'),
-    woche: open.filter((product) => urgency(product.expiresOn, today) === 'woche'),
-    spaeter: open.filter((product) => urgency(product.expiresOn, today) === 'spaeter'),
+    heute: open.filter((product) => bucket(product.expiresOn, today) === 'heute'),
+    woche: open.filter((product) => bucket(product.expiresOn, today) === 'woche'),
+    spaeter: open.filter((product) => bucket(product.expiresOn, today) === 'spaeter'),
   };
 }
 
 export function reminderProducts(products: Product[], today: string): Product[] {
   const limit = addDays(today, 3);
-  return products.filter((product) => product.status === 'offen' && product.expiresOn <= limit).sort(byDateThenName);
+  return products
+    .filter((product) => product.status === 'offen' && product.expiresOn !== null && product.expiresOn <= limit)
+    .sort(byDateThenName);
 }
 
 export function sampleProducts(today: string): Product[] {

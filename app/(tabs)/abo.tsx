@@ -1,61 +1,60 @@
-import { addOneMonth, formatDe, showsAds, type PlanChoice } from '@/src/domain';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AdBanner } from '@/src/components/AdBanner';
 import { Screen } from '@/src/components/Screen';
 import { Body, Muted, Title } from '@/src/components/ui';
+import { buildAboPageModel } from '@/src/subscription/abo-view';
 import { useStore } from '@/src/store';
 import { colors } from '@/src/theme';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-const plans: { id: PlanChoice; title: string; body: string; testID: string }[] = [
-  {
-    id: 'probe',
-    title: 'Probe',
-    body: 'Ein Monat, alle Funktionen: Bestand, Erinnerungen mit Rezept, Foto und Diktat, ohne Werbung.',
-    testID: 'abo-probe',
-  },
-  {
-    id: 'frei',
-    title: 'Ohne Abo',
-    body: 'Danach nur der Bestand, von Hand. Keine Erinnerungen, kein Foto, kein Diktat, keine Rezepte. Mit Werbung.',
-    testID: 'abo-frei',
-  },
-  {
-    id: 'bezahlt',
-    title: 'Bezahlt',
-    body: 'Monatlich pro Haushalt. Erinnerungen mit Rezept, Foto und Diktat, ohne Werbung.',
-    testID: 'abo-bezahlt',
-  },
+const actions = [
+  { id: 'trial' as const, title: 'Probe', testID: 'abo-probe' },
+  { id: 'free' as const, title: 'Ohne Abo', testID: 'abo-frei' },
+  { id: 'subscribed' as const, title: 'Bezahlt', testID: 'abo-bezahlt' },
 ];
 
 export default function AboScreen() {
   const store = useStore();
-  const trialEnd = formatDe(addOneMonth(store.today));
+  const model = buildAboPageModel({
+    householdId: store.householdId ?? 'kein-haushalt',
+    record: store.subscription,
+    now: new Date(),
+    providers: [],
+  });
+  const selected =
+    model.phase === 'trial' ? 'trial' : model.phase === 'free' ? 'free' : model.phase === 'subscribed' ? 'subscribed' : null;
 
   return (
     <Screen>
       <Title>Abo</Title>
       <Body>Monatlich, pro Haushalt.</Body>
-      <Muted>{`Die Probe läuft einen Monat, bis ${trialEnd}.`}</Muted>
-      <Muted>Der Tarif gilt in dieser Ansicht. Zahlung ist in diesem Stand nicht angebunden.</Muted>
-      {plans.map((plan) => {
-        const active = store.plan === plan.id;
+      <Muted>{model.headline}</Muted>
+      <Body>{model.summary}</Body>
+      {model.trialLine ? <Muted>{model.trialLine}</Muted> : null}
+      {model.planLine ? <Muted>{model.planLine}</Muted> : null}
+      <Muted>App Store, Play Store und Stripe sind nicht angebunden. Bezahlt ist eine lokale Vorschau ohne Zahlung.</Muted>
+      {!store.householdId ? <Body>Leg zuerst einen Haushalt an. Die Probe startet mit dem Haushalt.</Body> : null}
+      {actions.map((action) => {
+        const active = selected === action.id;
         return (
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            key={plan.id}
-            onPress={() => store.setPlan(plan.id)}
+            disabled={!store.householdId}
+            key={action.id}
+            onPress={() => void store.showPhase(action.id)}
             style={[styles.card, active && styles.cardOn]}
-            testID={plan.testID}>
+            testID={action.testID}>
             <View style={styles.heading}>
-              <Text style={styles.cardTitle}>{plan.title}</Text>
+              <Text style={styles.cardTitle}>{action.title}</Text>
               {active ? <Text style={styles.active}>Aktiv</Text> : null}
             </View>
-            <Text style={styles.cardBody}>{plan.body}</Text>
           </Pressable>
         );
       })}
-      {showsAds(store.plan) ? <AdBanner /> : null}
+      {model.features.map((feature) => (
+        <Text key={feature.id} style={styles.feature}>{`${feature.on ? 'An' : 'Aus'} · ${feature.label}. ${feature.note}`}</Text>
+      ))}
+      {model.ads ? <AdBanner /> : null}
     </Screen>
   );
 }
@@ -77,7 +76,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 6,
   },
   cardTitle: {
     color: colors.brown,
@@ -89,9 +87,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-  cardBody: {
+  feature: {
     color: colors.brown,
-    fontSize: 16,
+    fontSize: 15,
     lineHeight: 22,
+    marginBottom: 6,
   },
 });

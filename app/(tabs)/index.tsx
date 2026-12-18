@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { canEdit, dateLabel, groupByUrgency, showsAds, type Urgency } from '@/src/domain';
+import { dateLabel, groupByUrgency, type Urgency } from '@/src/domain';
+import { canCapture } from '@/src/roles/permissions';
 import { AdBanner } from '@/src/components/AdBanner';
 import { Screen } from '@/src/components/Screen';
 import { Actions, Body, Button, Card, CardTitle, Feedback, Muted, Title } from '@/src/components/ui';
@@ -16,7 +17,7 @@ const sections: { id: Urgency; title: string; accent: string }[] = [
 export default function BestandScreen() {
   const store = useStore();
   const groups = groupByUrgency(store.products, store.today);
-  const editing = canEdit(store.sessionRole);
+  const editing = store.role !== null && canCapture(store.role);
   const [note, setNote] = useState<string | null>(null);
 
   return (
@@ -25,7 +26,7 @@ export default function BestandScreen() {
       <Body>Geteilt im Haushalt, sortiert nach Dringlichkeit.</Body>
       {editing ? null : <Muted>Du siehst den Bestand nur an.</Muted>}
       {note ? <Feedback tone="good">{note}</Feedback> : null}
-      {showsAds(store.plan) ? <AdBanner /> : null}
+      {store.entitlements.ads ? <AdBanner /> : null}
       {sections.map((section) => (
         <View key={section.id}>
           <Text style={[styles.section, { color: section.accent }]}>{`${section.title} · ${groups[section.id].length}`}</Text>
@@ -39,8 +40,8 @@ export default function BestandScreen() {
                   <Button
                     label="Verbraucht"
                     onPress={() => {
-                      store.setStatus(product.id, 'verbraucht');
-                      setNote(`Verbraucht: ${product.name}.`);
+                      const problem = store.setStatus(product.id, 'verbraucht');
+                      setNote(problem ?? `Verbraucht: ${product.name}.`);
                     }}
                     testID={`verbraucht-${product.id}`}
                     tone="quiet"
@@ -48,8 +49,8 @@ export default function BestandScreen() {
                   <Button
                     label="Entsorgt"
                     onPress={() => {
-                      store.setStatus(product.id, 'entsorgt');
-                      setNote(`Entsorgt: ${product.name}.`);
+                      const problem = store.setStatus(product.id, 'entsorgt');
+                      setNote(problem ?? `Entsorgt: ${product.name}.`);
                     }}
                     testID={`entsorgt-${product.id}`}
                     tone="quiet"

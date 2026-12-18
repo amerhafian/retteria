@@ -1,66 +1,161 @@
-import { useState } from 'react';
-import { addDays, aiEnabled, canEdit, formatDe, readProductForm } from '@/src/domain';
-import { askMistral } from '@/src/mistral-client';
+import { useEffect, useState } from 'react';
+import { acceptDraft, readCaptureHealth, requestCapture, type CaptureItem, type CaptureSource } from '@/src/capture-client';
+import { WebFileButton, WebRecordButton } from '@/src/components/WebCapture';
 import { Screen } from '@/src/components/Screen';
 import { Actions, Body, Button, Card, CardTitle, Choice, Feedback, Field, Muted, Title } from '@/src/components/ui';
+import { addDays, formatDe, parseDate, readProductForm } from '@/src/domain';
+import { canCapture } from '@/src/roles/permissions';
 import { useStore } from '@/src/store';
 import { colors } from '@/src/theme';
 
 type Mode = 'foto' | 'diktat' | 'manuell';
 
-type Draft = {
+type DraftRow = {
   key: string;
   name: string;
   quantity: string;
   date: string;
-  uncertain: boolean;
+  confidence: number;
+  uncertainFields: CaptureItem['uncertainFields'];
+  quantityValue: number | null;
+  unit: string | null;
 };
 
 export default function ErfassenScreen() {
   const store = useStore();
-  const editing = canEdit(store.sessionRole);
-  const ai = aiEnabled(store.plan);
+  const editing = store.role !== null && canCapture(store.role);
+  const ai = store.entitlements.photo && store.entitlements.dictation;
   const [mode, setMode] = useState<Mode>('manuell');
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [date, setDate] = useState('');
-  const [transcript, setTranscript] = useState('');
-  const [drafts, setDrafts] = useState<Draft[] | null>(null);
-  const [stubMessage, setStubMessage] = useState<string | null>(null);
-  const [heard, setHeard] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [audio, setAudio] = useState<File | null>(null);
+  const [source, setSource] = useState<CaptureSource | null>(null);
+  const [transcript, setTranscript] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<DraftRow[] | null>(null);
+  const [health, setHealth] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
 
+  useEffect(() => {
+    let cancelled = false;
+    void readCaptureHealth().then((result) => {
+      if (cancelled || !result) return;
+      setHealth(
+        result.aiConfigured
+          ? `Auswertung über ${result.eu}. Der Schlüssel bleibt auf dem Server.`
+          : 'Auf dem Server liegt kein Mistral-Schlüssel. Foto und Diktat schlagen fehl, ohne ein Modell aufzurufen.',
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   function clearResult() {
     setDrafts(null);
-    setStubMessage(null);
-    setHeard(null);
+    setSource(null);
+    setTranscript(null);
   }
 
-  async function runStub(next: 'foto' | 'diktat') {
+  function saveRows(items: { name: string; quantity: string; expiresOn: string | null }[], lead: string) {
+    const problem = store.addStock(items);
+    if (problem) {
+      setError(problem);
+      setSaved(null);
+      return;
+    }
+    clearResult();
+    setError(null);
+    setSaved(lead);
+  }
+
+  function rowsFromItems(items: CaptureItem[]): DraftRow[] {
+    return items.map((item, index) => ({
+      key: `${index}-${item.name}`,
+      name: item.name,
+      quantity: item.amount.label,
+      date: item.bestBefore ? formatDe(item.bestBefore) : '',
+      confidence: item.confidence,
+      uncertainFields: item.uncertainFields,
+      quantityValue: item.amount.quantity,
+      unit: item.amount.unit,
+    }));
+  }
+
+  async function runCapture(kind: 'photo' | 'dictation', file: File | null) {
+    if (!store.householdId) {
+      setError('Leg zuerst einen Haushalt an.');
+      return;
+    }
+    if (!store.consent) {
+      setError('Für Foto und Diktat fehlt die Einwilligung. Sie gilt nur für Mistral in der EU.');
+      return;
+    }
+    if (!file) {
+      setError(kind === 'photo' ? 'Bitte ein Foto wählen.' : 'Bitte eine Aufnahme oder Audiodatei wählen.');
+      return;
+    }
     setBusy(true);
     setError(null);
     setSaved(null);
     clearResult();
-    try {
-      const result = await askMistral(next, transcript);
-      setStubMessage(result.message);
-      setHeard(result.heard);
-      setDrafts(
-        result.items.map((item, index) => ({
-          key: `${next}-${index}`,
-          name: item.name,
-          quantity: item.quantity,
-          date: formatDe(item.expiresOn),
-          uncertain: item.uncertain,
-        })),
-      );
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Der Mistral-Stub ist nicht erreichbar.');
-    } finally {
-      setBusy(false);
+    const result = await requestCapture({
+      kind,
+      file,
+      filename: file.name || (kind === 'photo' ? 'foto.jpg' : 'diktat.webm'),
+      householdId: store.householdId,
+      phase: store.phase,
+      consent: store.consent,
+    });
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
     }
+    const accepted = acceptDraft(result.draft.source, result.draft.items);
+    if (!result.draft.needsConfirmation && accepted.ok) {
+      saveRows(
+        accepted.items.map((item) => ({
+          name: item.name,
+          quantity: item.amount.label,
+          expiresOn: item.bestBefore,
+        })),
+        'Ohne Rückfrage in den Bestand übernommen.',
+      );
+      return;
+    }
+    setSource(result.draft.source);
+    setTranscript(result.draft.transcript);
+    setDrafts(rowsFromItems(result.draft.items));
+    if (!accepted.ok && !result.draft.needsConfirmation) setError(accepted.error);
+  }
+
+  function saveDrafts() {
+    if (!drafts || !source) return;
+    const items: CaptureItem[] = drafts.map((draft) => ({
+      name: draft.name,
+      amount: { quantity: draft.quantityValue, unit: draft.unit, label: draft.quantity.trim() },
+      bestBefore: draft.date.trim() ? parseDate(draft.date) : null,
+      confidence: draft.confidence,
+      uncertainFields: draft.uncertainFields,
+    }));
+    const accepted = acceptDraft(source, items);
+    if (!accepted.ok) {
+      setError(accepted.error);
+      setSaved(null);
+      return;
+    }
+    saveRows(
+      accepted.items.map((item) => ({
+        name: item.name,
+        quantity: item.amount.label,
+        expiresOn: item.bestBefore,
+      })),
+      'Im Bestand gespeichert.',
+    );
   }
 
   function saveManual() {
@@ -70,7 +165,12 @@ export default function ErfassenScreen() {
       setSaved(null);
       return;
     }
-    store.addProducts([parsed.value]);
+    const problem = store.addProducts([parsed.value]);
+    if (problem) {
+      setError(problem);
+      setSaved(null);
+      return;
+    }
     setName('');
     setQuantity('');
     setDate('');
@@ -78,22 +178,13 @@ export default function ErfassenScreen() {
     setSaved(`${parsed.value.name} ist im Bestand.`);
   }
 
-  function saveDrafts() {
-    if (!drafts) return;
-    const values = [];
-    for (const draft of drafts) {
-      const parsed = readProductForm(draft.name, draft.quantity, draft.date);
-      if (!parsed.ok) {
-        setError(parsed.error);
-        setSaved(null);
-        return;
-      }
-      values.push(parsed.value);
-    }
-    store.addProducts(values);
-    clearResult();
-    setError(null);
-    setSaved('Im Bestand gespeichert.');
+  if (!store.householdId) {
+    return (
+      <Screen>
+        <Title>Erfassen</Title>
+        <Body>Leg zuerst einen Haushalt an.</Body>
+      </Screen>
+    );
   }
 
   if (!editing) {
@@ -109,6 +200,7 @@ export default function ErfassenScreen() {
     <Screen>
       <Title>Erfassen</Title>
       <Body>Foto, Diktat oder von Hand. Nach der Probe ohne Abo nur von Hand.</Body>
+      {health ? <Muted>{health}</Muted> : null}
       <Choice
         onChange={(next) => {
           setMode(next);
@@ -125,6 +217,13 @@ export default function ErfassenScreen() {
       />
       {saved ? <Feedback tone="good">{saved}</Feedback> : null}
       {error ? <Feedback tone="bad">{error}</Feedback> : null}
+      {!store.consent && mode !== 'manuell' ? (
+        <Card>
+          <CardTitle>Einwilligung</CardTitle>
+          <Body>Foto, Diktat und die Rezeptidee gehen an Mistral in der EU. Ohne Einwilligung bleibt es beim manuellen Bestand.</Body>
+          <Button label="Einwilligung erteilen" onPress={() => store.setConsent(true)} testID="einwilligung-erfassen" />
+        </Card>
+      ) : null}
       {mode === 'manuell' ? (
         <Card accent={colors.leaf}>
           <CardTitle>Manuell</CardTitle>
@@ -134,18 +233,8 @@ export default function ErfassenScreen() {
           <Field label="Datum" onChangeText={setDate} placeholder="TT.MM.JJJJ" testID="manuell-datum" value={date} />
           <Actions>
             <Button label="Heute" onPress={() => setDate(formatDe(store.today))} testID="datum-heute" tone="quiet" />
-            <Button
-              label="In 3 Tagen"
-              onPress={() => setDate(formatDe(addDays(store.today, 3)))}
-              testID="datum-woche"
-              tone="quiet"
-            />
-            <Button
-              label="In 14 Tagen"
-              onPress={() => setDate(formatDe(addDays(store.today, 14)))}
-              testID="datum-spaeter"
-              tone="quiet"
-            />
+            <Button label="In 3 Tagen" onPress={() => setDate(formatDe(addDays(store.today, 3)))} testID="datum-woche" tone="quiet" />
+            <Button label="In 14 Tagen" onPress={() => setDate(formatDe(addDays(store.today, 14)))} testID="datum-spaeter" tone="quiet" />
           </Actions>
           <Button block label="Speichern" onPress={saveManual} testID="erfassen-speichern" />
         </Card>
@@ -153,14 +242,23 @@ export default function ErfassenScreen() {
       {mode === 'foto' ? (
         <Card accent={colors.fruit}>
           <CardTitle>Foto</CardTitle>
-          <Muted>Foto von Produkt oder Mindesthaltbarkeitsdatum. Die Auswertung läuft auf dem Server.</Muted>
+          <Muted>Foto von Produkt oder Mindesthaltbarkeitsdatum. Die Auswertung läuft auf dem Server, nur in der EU.</Muted>
           {ai ? (
-            <Button
-              disabled={busy}
-              label={busy ? 'Wird geholt …' : 'Foto auswerten'}
-              onPress={() => runStub('foto')}
-              testID="erfassen-foto-senden"
-            />
+            <>
+              <WebFileButton
+                accept="image/jpeg,image/png,image/webp"
+                disabled={busy || !store.consent}
+                label={photo ? photo.name : 'Foto wählen'}
+                onFile={setPhoto}
+                testID="foto-datei"
+              />
+              <Button
+                disabled={busy || !store.consent}
+                label={busy ? 'Wird gelesen …' : 'Foto auswerten'}
+                onPress={() => void runCapture('photo', photo)}
+                testID="erfassen-foto-senden"
+              />
+            </>
           ) : (
             <Body>Foto gibt es in der Probe und im Abo.</Body>
           )}
@@ -169,21 +267,21 @@ export default function ErfassenScreen() {
       {mode === 'diktat' ? (
         <Card accent={colors.week}>
           <CardTitle>Diktat</CardTitle>
-          <Muted>Diktat eines Einkaufs. Die Auswertung läuft auf dem Server.</Muted>
+          <Muted>Gesprochener Einkauf. Die Sprache wird in der EU transkribiert und danach in Positionen zerlegt.</Muted>
           {ai ? (
             <>
-              <Field
-                label="Gesprochener Text"
-                multiline
-                onChangeText={setTranscript}
-                placeholder="Was du gesagt hättest"
-                testID="diktat-text"
-                value={transcript}
+              <WebRecordButton disabled={busy || !store.consent} onFile={setAudio} />
+              <WebFileButton
+                accept="audio/webm,audio/wav,audio/mpeg,audio/mp4,audio/ogg"
+                disabled={busy || !store.consent}
+                label={audio ? audio.name : 'Audiodatei wählen'}
+                onFile={setAudio}
+                testID="diktat-datei"
               />
               <Button
-                disabled={busy}
-                label={busy ? 'Wird geholt …' : 'Diktat auswerten'}
-                onPress={() => runStub('diktat')}
+                disabled={busy || !store.consent}
+                label={busy ? 'Wird gelesen …' : 'Diktat auswerten'}
+                onPress={() => void runCapture('dictation', audio)}
                 testID="erfassen-diktat-senden"
               />
             </>
@@ -192,14 +290,13 @@ export default function ErfassenScreen() {
           )}
         </Card>
       ) : null}
-      {stubMessage ? (
+      {drafts && source ? (
         <Card>
-          <CardTitle>Mistral-Stub</CardTitle>
-          <Body>{stubMessage}</Body>
-          {heard ? <Muted>{`Eingabe, nicht ausgewertet: ${heard}`}</Muted> : null}
-          {drafts?.map((draft) => (
-            <Card accent={draft.uncertain ? colors.fruit : colors.leaf} key={draft.key}>
-              <Muted>{draft.uncertain ? 'Unsicher, bitte prüfen.' : 'Sieht eindeutig aus. Du kannst es noch ändern.'}</Muted>
+          <CardTitle>Prüfen</CardTitle>
+          <Body>Etwas war unklar. Erst danach kommt es in den Bestand.</Body>
+          {transcript ? <Muted>{`Gesagt: ${transcript}`}</Muted> : null}
+          {drafts.map((draft) => (
+            <Card accent={colors.fruit} key={draft.key}>
               <Field
                 label="Name"
                 onChangeText={(value) =>
@@ -210,9 +307,7 @@ export default function ErfassenScreen() {
               <Field
                 label="Menge"
                 onChangeText={(value) =>
-                  setDrafts((current) =>
-                    current?.map((row) => (row.key === draft.key ? { ...row, quantity: value } : row)) ?? null,
-                  )
+                  setDrafts((current) => current?.map((row) => (row.key === draft.key ? { ...row, quantity: value } : row)) ?? null)
                 }
                 value={draft.quantity}
               />
@@ -221,11 +316,12 @@ export default function ErfassenScreen() {
                 onChangeText={(value) =>
                   setDrafts((current) => current?.map((row) => (row.key === draft.key ? { ...row, date: value } : row)) ?? null)
                 }
+                placeholder={source === 'photo' ? 'TT.MM.JJJJ' : 'leer lassen, wenn keins gesagt wurde'}
                 value={draft.date}
               />
             </Card>
           ))}
-          <Button block label="In den Bestand übernehmen" onPress={saveDrafts} testID="erfassen-stub-speichern" />
+          <Button block label="In den Bestand übernehmen" onPress={saveDrafts} testID="erfassen-uebernehmen" />
         </Card>
       ) : null}
     </Screen>
