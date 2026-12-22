@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { acceptDraft, readCaptureHealth, requestCapture, type CaptureItem, type CaptureSource, type CaptureUpload } from '@/src/capture-client';
-import { NativePhotoButtons, NativeRecordButton } from '@/src/components/NativeCapture';
-import { WebFileButton, WebRecordButton } from '@/src/components/WebCapture';
+import { DictationControl } from '@/src/components/DictationControl';
+import { NativePhotoButtons } from '@/src/components/NativeCapture';
+import { WebFileButton } from '@/src/components/WebCapture';
 import { Screen } from '@/src/components/Screen';
 import { Actions, Body, Button, Card, CardTitle, Choice, Feedback, Field, Muted, Title } from '@/src/components/ui';
 import { addDays, formatDe, parseDate, readProductForm } from '@/src/domain';
@@ -31,7 +32,6 @@ export default function ErfassenScreen() {
   const [quantity, setQuantity] = useState('');
   const [date, setDate] = useState('');
   const [photo, setPhoto] = useState<CaptureUpload | null>(null);
-  const [audio, setAudio] = useState<CaptureUpload | null>(null);
   const [source, setSource] = useState<CaptureSource | null>(null);
   const [transcript, setTranscript] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<DraftRow[] | null>(null);
@@ -96,7 +96,7 @@ export default function ErfassenScreen() {
       return;
     }
     if (!file) {
-      setError(kind === 'photo' ? 'Bitte ein Foto wählen.' : 'Bitte eine Aufnahme oder Audiodatei wählen.');
+      setError(kind === 'photo' ? 'Bitte ein Foto wählen.' : 'Bitte eine Aufnahme machen.');
       return;
     }
     setBusy(true);
@@ -270,26 +270,12 @@ export default function ErfassenScreen() {
           <CardTitle>Diktat</CardTitle>
           <Muted>Gesprochener Einkauf. Die Sprache wird in der EU transkribiert und danach in Positionen zerlegt.</Muted>
           {ai ? (
-            <>
-              <WebRecordButton
-                disabled={busy || !store.consent}
-                onFile={(file) => setAudio({ kind: 'blob', file, filename: file.name || 'aufnahme.webm' })}
-              />
-              <NativeRecordButton disabled={busy || !store.consent} onFile={setAudio} />
-              <WebFileButton
-                accept="audio/webm,audio/wav,audio/mpeg,audio/mp4,audio/ogg"
-                disabled={busy || !store.consent}
-                label={audio ? audio.filename : 'Audiodatei wählen'}
-                onFile={(file) => setAudio({ kind: 'blob', file, filename: file.name || 'aufnahme.webm' })}
-                testID="diktat-datei"
-              />
-              <Button
-                disabled={busy || !store.consent}
-                label={busy ? 'Wird gelesen …' : 'Diktat auswerten'}
-                onPress={() => void runCapture('dictation', audio)}
-                testID="erfassen-diktat-senden"
-              />
-            </>
+            <DictationControl
+              busy={busy}
+              disabled={busy || !store.consent}
+              onComplete={(file) => void runCapture('dictation', file)}
+              onError={setError}
+            />
           ) : (
             <Body>Diktat gibt es in der Probe und im Abo.</Body>
           )}

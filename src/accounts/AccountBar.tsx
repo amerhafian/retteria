@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { PressScale } from '../components/PressScale';
 import { useStore } from '../store';
 import { downloadAccountExport } from './download-export';
 
@@ -16,12 +17,12 @@ function Pill({
   danger?: boolean;
 }) {
   return (
-    <Pressable
-      className={`rounded-full border bg-card px-3 py-2 active:opacity-80 ${danger ? 'border-fruit' : 'border-line'}`}
+    <PressScale
+      className={`rounded-full border bg-card px-3 py-2 ${danger ? 'border-fruit' : 'border-line'}`}
       onPress={onPress}
       testID={testID}>
       <Text className={`text-[13px] font-semibold ${danger ? 'text-fruit' : 'text-ink'}`}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
