@@ -114,6 +114,32 @@ test('account, consent, invite code, export, and delete survive a new process', 
   assert.equal(stored.includes('Ada') || stored.includes('"ada"'), false);
 });
 
+test('register and login create a missing data directory and write the account file', async () => {
+  const nested = join(folder, 'fresh', 'retteria.json');
+  process.env.RETTERIA_DATA = nested;
+  try {
+    const registered = await call('POST', null, {
+      action: 'register',
+      username: 'lk-kl67',
+      password: 'dfgdfgdfgdfgdfgdfgdfg',
+    });
+    assert.equal(registered.status, 200);
+    const stored = JSON.parse(readFileSync(nested, 'utf8')) as { accounts: { username: string }[] };
+    assert.equal(
+      stored.accounts.some((account) => account.username === 'lk-kl67'),
+      true,
+    );
+    const login = await call('POST', null, {
+      action: 'login',
+      username: 'lk-kl67',
+      password: 'dfgdfgdfgdfgdfgdfgdfg',
+    });
+    assert.equal(login.status, 200);
+  } finally {
+    process.env.RETTERIA_DATA = file;
+  }
+});
+
 test('two members cannot drop each other when they write at once', async () => {
   const [left, right] = await Promise.all([
     call('POST', null, { action: 'register', username: 'cecil', password: 'password12' }),

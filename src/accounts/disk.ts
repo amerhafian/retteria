@@ -25,6 +25,11 @@ export function accountFilePath(): string {
   return process.env.RETTERIA_DATA || `${process.cwd()}/data/retteria.json`;
 }
 
+function ensureAccountDirectory(io: FsModule, path: string): void {
+  const slash = path.lastIndexOf('/');
+  if (slash > 0) io.mkdirSync(path.slice(0, slash), { recursive: true });
+}
+
 export async function readAccountFile(path = accountFilePath()): Promise<AccountFile> {
   const io = await fs();
   if (!io.existsSync(path)) return emptyAccountFile();
@@ -33,7 +38,9 @@ export async function readAccountFile(path = accountFilePath()): Promise<Account
 
 export async function withAccountLock<T>(fn: () => Promise<T>): Promise<T> {
   const io = await fs();
-  const lock = `${accountFilePath()}.lock`;
+  const path = accountFilePath();
+  ensureAccountDirectory(io, path);
+  const lock = `${path}.lock`;
   const started = Date.now();
   for (;;) {
     try {
@@ -67,8 +74,7 @@ export async function withAccountLock<T>(fn: () => Promise<T>): Promise<T> {
 
 export async function writeAccountFile(file: AccountFile, path = accountFilePath()): Promise<void> {
   const io = await fs();
-  const slash = path.lastIndexOf('/');
-  if (slash > 0) io.mkdirSync(path.slice(0, slash), { recursive: true });
+  ensureAccountDirectory(io, path);
   const temporary = `${path}.tmp`;
   io.writeFileSync(temporary, JSON.stringify(file));
   io.renameSync(temporary, path);

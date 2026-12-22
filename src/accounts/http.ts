@@ -66,7 +66,8 @@ export async function handleBackend(request: Request): Promise<Response> {
     });
     if (!result.ok) return json({ error: result.error }, action === 'register' || action === 'login' ? 400 : 403);
     return json({ token: result.token, view: result.view });
-  } catch {
+  } catch (error) {
+    console.error(error);
     return json({ error: 'Die Daten konnten nicht gespeichert werden.' }, 500);
   }
 }
