@@ -4,7 +4,7 @@ import { requestRecipe } from '@/src/capture-client';
 import { AdBanner } from '@/src/components/AdBanner';
 import { Screen } from '@/src/components/Screen';
 import { Body, Card, CardTitle, Muted, Title } from '@/src/components/ui';
-import { dateLabel, recipeFromStock, reminderProducts } from '@/src/domain';
+import { dateLabel, reminderProducts } from '@/src/domain';
 import { roleReceivesReminders } from '@/src/roles/permissions';
 import { useStore } from '@/src/store';
 import { colors } from '@/src/theme';
@@ -14,11 +14,8 @@ export default function ErinnerungScreen() {
   const remind = store.role !== null && roleReceivesReminders(store.role) && store.entitlements.reminders;
   const recipeOn = store.entitlements.recipe;
   const due = reminderProducts(store.products, store.today);
-  const local = recipeFromStock(store.products);
-  const names = store.products
-    .filter((product) => product.status === 'offen')
-    .map((product) => product.name)
-    .join('|');
+  const open = store.products.filter((product) => product.status === 'offen');
+  const stockKey = open.map((product) => `${product.id}:${product.name}:${product.quantity}:${product.expiresOn ?? ''}`).join('|');
   const [aiTitle, setAiTitle] = useState<string | null>(null);
   const [aiText, setAiText] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -36,10 +33,15 @@ export default function ErinnerungScreen() {
       setAiError('Für die Rezeptidee fehlt die Einwilligung.');
       return;
     }
+    if (open.length === 0) {
+      setAiTitle(null);
+      setAiText(null);
+      setAiError(null);
+      return;
+    }
     let cancelled = false;
     setAiError(null);
     void requestRecipe({
-      names: names.split('|').filter(Boolean),
       phase: store.phase,
       consent: true,
     }).then((result) => {
@@ -57,7 +59,7 @@ export default function ErinnerungScreen() {
     return () => {
       cancelled = true;
     };
-  }, [names, recipeOn, store.consent, store.phase]);
+  }, [stockKey, recipeOn, store.consent, store.phase, open.length]);
 
   if (!recipeOn) {
     return (
@@ -97,15 +99,9 @@ export default function ErinnerungScreen() {
         </Card>
       ) : null}
       {aiError ? <Muted>{aiError}</Muted> : null}
-      {aiError && local ? (
-        <Card accent={colors.leaf}>
-          <CardTitle>Ohne Mistral</CardTitle>
-          <Body>{local.title}</Body>
-          <Body>{local.text}</Body>
-          <Muted>Lokal aus dem Bestand gerechnet. Das ist keine Antwort von Mistral.</Muted>
-        </Card>
+      {!aiError && !aiTitle && open.length === 0 ? (
+        <Muted>Der Bestand ist leer. Ohne Zutaten gibt es keine Rezeptidee.</Muted>
       ) : null}
-      {!aiError && !aiTitle && !local ? <Muted>Der Bestand ist leer. Ohne Zutaten gibt es keine Rezeptidee.</Muted> : null}
     </Screen>
   );
 }

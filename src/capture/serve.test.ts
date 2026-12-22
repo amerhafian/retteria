@@ -6,7 +6,8 @@ import { after, before, describe, it } from 'node:test';
 import { handleBackend } from '../accounts/http';
 import { readAccountFile, writeAccountFile } from '../accounts/disk';
 import { captureDepsFromEnv } from './app-deps';
-import { suggestRecipe } from './recipe';
+import { recipeStockMessage, suggestRecipe } from './recipe';
+import { serveRecipe } from './serve-recipe';
 import { serveCapture } from './serve';
 
 const folder = mkdtempSync(join(tmpdir(), 'retteria-capture-'));
@@ -79,6 +80,85 @@ describe('server capture', () => {
       return Response.json({ choices: [{ message: { content: JSON.stringify({ title: 'Milchreis', text: 'Reis in Milch köcheln.' }) } }] });
     });
     assert.equal(recipe.title, 'Milchreis');
+  });
+
+  it('builds the recipe prompt from household stock and ignores invented client names', async () => {
+    const token = await account('rezept', true);
+    const view = await handleBackend(
+      new Request('http://localhost/api/backend', { headers: { authorization: `Bearer ${token}` } }),
+    );
+    const body = (await view.json()) as {
+      view?: { account?: { id?: string }; household?: { households?: Array<{ id: string }> } };
+    };
+    const householdId = body.view?.household?.households?.[0]?.id ?? '';
+    const accountId = body.view?.account?.id ?? '';
+    const now = '2026-12-22T08:00:00.000Z';
+    await handleBackend(
+      jsonRequest(token, {
+        action: 'saveItems',
+        items: [
+          {
+            id: 'milch',
+            householdId,
+            name: 'Milch',
+            quantity: '1 L',
+            expiresOn: '2026-12-22',
+            status: 'aktiv',
+            createdBy: accountId,
+            updatedBy: accountId,
+            createdAt: now,
+            updatedAt: now,
+          },
+          {
+            id: 'reis',
+            householdId,
+            name: 'Reis',
+            quantity: '1 kg',
+            expiresOn: '2027-06-01',
+            status: 'aktiv',
+            createdBy: accountId,
+            updatedBy: accountId,
+            createdAt: now,
+            updatedAt: now,
+          },
+        ],
+      }),
+    );
+
+    process.env.MISTRAL_API_KEY = 'test-key';
+    const response = await serveRecipe(
+      new Request('http://app.test/api/recipe', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ names: ['Einhornsteak'] }),
+      }),
+      async (url, init) => {
+        assert.equal(String(url), 'https://api.eu.mistral.ai/v1/chat/completions');
+        const payload = JSON.parse(String(init?.body ?? '{}')) as { messages?: Array<{ content?: string }> };
+        const prompt = payload.messages?.map((message) => message.content).join('\n') ?? '';
+        assert.match(prompt, /Milch/);
+        assert.match(prompt, /Reis/);
+        assert.equal(prompt.includes('Einhornsteak'), false);
+        return Response.json({
+          choices: [{ message: { content: JSON.stringify({ title: 'Milchreis', text: 'Reis in Milch köcheln.' }) } }],
+        });
+      },
+    );
+    delete process.env.MISTRAL_API_KEY;
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { title: 'Milchreis', text: 'Reis in Milch köcheln.' });
+  });
+
+  it('names soon-to-expire stock before the rest of the household', () => {
+    const message = recipeStockMessage(
+      [
+        { name: 'Reis', quantity: '1 kg', expiresOn: '2027-06-01', status: 'aktiv' },
+        { name: 'Milch', quantity: '1 L', expiresOn: '2026-12-22', status: 'aktiv' },
+        { name: 'Brot', quantity: '1 Stück', expiresOn: '2026-12-20', status: 'verbraucht' },
+      ],
+      '2026-12-22',
+    );
+    assert.equal(message, 'Bald ablaufend: Milch (1 L). Weiterer Bestand: Reis (1 kg). Verwende die bald ablaufenden Zutaten.');
   });
 });
 
