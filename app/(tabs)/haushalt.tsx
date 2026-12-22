@@ -25,7 +25,7 @@ function Kicker({ children }: { children: string }) {
   );
 }
 
-function Panel({ children, dark }: { children: ReactNode; dark?: boolean }) {
+function Panel({ children }: { children: ReactNode }) {
   return (
     <Animated.View
       entering={enterDown}
@@ -34,8 +34,8 @@ function Panel({ children, dark }: { children: ReactNode; dark?: boolean }) {
         marginBottom: 12,
         borderRadius: 26,
         borderWidth: 1,
-        borderColor: dark ? colors.brown : colors.line,
-        backgroundColor: dark ? colors.brown : colors.card,
+        borderColor: colors.line,
+        backgroundColor: colors.card,
         padding: 18,
         overflow: 'hidden',
       }}>
@@ -119,9 +119,9 @@ function Field({
 }
 
 function roleTint(role: string) {
-  if (role === 'inhaber') return colors.brown;
   if (role === 'mitglied') return colors.leaf;
-  return colors.week;
+  if (role === 'leser') return colors.week;
+  return colors.brown;
 }
 
 export default function HaushaltScreen() {
@@ -200,16 +200,16 @@ export default function HaushaltScreen() {
       </Panel>
 
       {screen.model.kind === 'home' ? (
-        <Panel dark>
-          <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: 'rgba(246,241,231,0.7)' }}>
+        <Panel>
+          <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: colors.brownSoft }}>
             DEINE ROLLE
           </Text>
-          <Text style={{ marginTop: 6, fontFamily: displayFont, fontSize: 28, lineHeight: 32, color: colors.cream }}>
+          <Text style={{ marginTop: 6, fontFamily: displayFont, fontSize: 28, lineHeight: 32, color: colors.brown }}>
             {screen.model.roleLabel}
           </Text>
-          <Text style={{ marginTop: 4, fontSize: 13, color: 'rgba(246,241,231,0.72)' }}>{store.actor.displayName}</Text>
-          <Text style={{ marginTop: 10, fontSize: 15, lineHeight: 22, color: colors.cream }}>{screen.model.description}</Text>
-          <Text style={{ marginTop: 10, fontSize: 13, lineHeight: 19, color: 'rgba(246,241,231,0.72)' }}>
+          <Text style={{ marginTop: 4, fontSize: 13, color: colors.brownSoft }}>{store.actor.displayName}</Text>
+          <Text style={{ marginTop: 10, fontSize: 15, lineHeight: 22, color: colors.brown }}>{screen.model.description}</Text>
+          <Text style={{ marginTop: 10, fontSize: 13, lineHeight: 19, color: colors.brownSoft }}>
             {screen.model.sharedInventoryNote}
           </Text>
         </Panel>
@@ -283,11 +283,13 @@ export default function HaushaltScreen() {
                     width: 44,
                     height: 44,
                     borderRadius: 16,
-                    backgroundColor: roleTint(member.role),
+                    backgroundColor: colors.cream,
+                    borderWidth: 1,
+                    borderColor: colors.line,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}>
-                  <Text style={{ color: colors.cream, fontWeight: '800', fontSize: 16 }}>
+                  <Text style={{ color: roleTint(member.role), fontWeight: '800', fontSize: 16 }}>
                     {member.displayName.slice(0, 1).toUpperCase()}
                   </Text>
                 </View>
@@ -348,11 +350,13 @@ export default function HaushaltScreen() {
                   style={{
                     marginTop: 12,
                     borderRadius: 20,
-                    backgroundColor: colors.brown,
+                    borderWidth: 1,
+                    borderColor: colors.line,
+                    backgroundColor: '#FFFFFF',
                     paddingHorizontal: 16,
                     paddingVertical: 14,
                   }}>
-                  <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: 'rgba(246,241,231,0.7)' }}>
+                  <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: colors.brownSoft }}>
                     {invite.role === 'leser' ? 'LESER' : 'MITGLIED'}
                   </Text>
                   <Text
@@ -361,7 +365,7 @@ export default function HaushaltScreen() {
                       fontFamily: displayFont,
                       fontSize: 28,
                       letterSpacing: 3,
-                      color: colors.cream,
+                      color: colors.brown,
                     }}>
                     {invite.code}
                   </Text>

@@ -180,7 +180,9 @@ export function RoleRail<T extends string>({
             bottom: 4,
             left: 4,
             borderRadius: 999,
-            backgroundColor: colors.brown,
+            backgroundColor: colors.card,
+            borderWidth: 1,
+            borderColor: colors.line,
           },
           pill,
         ]}
@@ -199,7 +201,7 @@ export function RoleRail<T extends string>({
               style={{
                 fontSize: 13,
                 fontWeight: '700',
-                color: selected && ready ? colors.cream : colors.brown,
+                color: selected && ready ? colors.fruit : colors.brown,
               }}>
               {option.label}
             </Animated.Text>
@@ -259,7 +261,12 @@ export function PlanHero({
     backgroundColor: interpolateColor(
       tone.value,
       [0, 1, 2, 3],
-      ['#3C2415', '#2F6D3A', '#3C2415', '#A15C2F'],
+      [colors.card, colors.leaf, colors.card, colors.card],
+    ),
+    borderColor: interpolateColor(
+      tone.value,
+      [0, 1, 2, 3],
+      [colors.line, colors.leaf, colors.line, colors.line],
     ),
   }));
 
@@ -269,6 +276,7 @@ export function PlanHero({
       style={[
         {
           borderRadius: 28,
+          borderWidth: 1,
           paddingHorizontal: 20,
           paddingVertical: 22,
           marginBottom: 14,

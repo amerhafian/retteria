@@ -65,11 +65,13 @@ export function AccountBar() {
             width: 46,
             height: 46,
             borderRadius: 16,
-            backgroundColor: colors.brown,
+            backgroundColor: colors.cream,
+            borderWidth: 1,
+            borderColor: colors.line,
             alignItems: 'center',
             justifyContent: 'center',
           }}>
-          <Text style={{ color: colors.cream, fontSize: 18, fontWeight: '800' }}>{initial}</Text>
+          <Text style={{ color: colors.brown, fontSize: 18, fontWeight: '800' }}>{initial}</Text>
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 17, fontWeight: '800', color: colors.brown }}>{store.actor.displayName}</Text>

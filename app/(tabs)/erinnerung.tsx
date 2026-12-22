@@ -170,12 +170,14 @@ const styles = StyleSheet.create({
   lock: {
     marginTop: 8,
     borderRadius: 28,
-    backgroundColor: colors.brown,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
     paddingHorizontal: 20,
     paddingVertical: 22,
   },
   lockKicker: {
-    color: '#E8DCC8',
+    color: colors.brownSoft,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1.4,
@@ -183,12 +185,12 @@ const styles = StyleSheet.create({
   },
   lockTitle: {
     marginTop: 8,
-    color: colors.cream,
+    color: colors.brown,
     fontFamily: displayFont,
     fontSize: 28,
     lineHeight: 32,
   },
-  lockCopy: { marginTop: 10, color: '#F0E4D4', fontSize: 15, lineHeight: 22 },
+  lockCopy: { marginTop: 10, color: colors.brownSoft, fontSize: 15, lineHeight: 22 },
   dueHero: {
     marginBottom: 12,
     borderRadius: 24,
