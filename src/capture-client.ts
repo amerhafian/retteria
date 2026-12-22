@@ -59,7 +59,9 @@ export function captureErrorText(code: string | undefined): string {
 
 export async function readCaptureHealth(): Promise<{ aiConfigured: boolean; eu: string } | null> {
   try {
-    const response = await fetch(apiUrl('/api/capture/health'));
+    const response = await fetch(apiUrl('/api/capture/health'), {
+      headers: authorizationHeader(),
+    });
     if (!response.ok) return null;
     const body = (await response.json()) as { aiConfigured?: unknown; eu?: unknown };
     if (typeof body.aiConfigured !== 'boolean' || typeof body.eu !== 'string') return null;

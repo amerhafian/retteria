@@ -25,6 +25,20 @@ export function applyConfirmation(draft: CaptureDraft): CaptureDraft {
   return { ...draft, needsConfirmation };
 }
 
+export function normalizePhotoItem(raw: unknown): CaptureItem {
+  const item = normalizeItem(raw, "photo");
+  if (isRecord(raw) && raw.legible === true) return item;
+  const uncertain = new Set(item.uncertainFields);
+  uncertain.add("name");
+  uncertain.add("amount");
+  uncertain.add("bestBefore");
+  return {
+    ...item,
+    confidence: Math.min(item.confidence, CONFIDENCE_THRESHOLD - 0.01),
+    uncertainFields: CAPTURE_FIELDS.filter((field) => uncertain.has(field)),
+  };
+}
+
 export function normalizeItem(
   raw: unknown,
   source: CaptureSource,
@@ -37,7 +51,7 @@ export function normalizeItem(
   if (!name) uncertain.add("name");
 
   const amount = normalizeAmount(record, uncertain, source);
-  let bestBefore = parseIsoDate(record.bestBefore);
+  let bestBefore = parseBestBefore(record.bestBefore);
   if (record.bestBefore != null && record.bestBefore !== "" && !bestBefore) {
     uncertain.add("bestBefore");
   }
@@ -110,6 +124,18 @@ function readUncertain(value: unknown): CaptureField[] {
   if (!Array.isArray(value)) return [];
   const allowed = new Set<string>(CAPTURE_FIELDS);
   return value.filter((field): field is CaptureField => typeof field === "string" && allowed.has(field));
+}
+
+function parseBestBefore(value: unknown): string | null {
+  const iso = parseIsoDate(value);
+  if (iso) return iso;
+  if (typeof value !== "string") return null;
+  const match = /^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/.exec(value.trim());
+  if (!match) return null;
+  const day = match[1]?.padStart(2, "0");
+  const month = match[2]?.padStart(2, "0");
+  const year = match[3]?.length === 2 ? `20${match[3]}` : match[3];
+  return parseIsoDate(`${year}-${month}-${day}`);
 }
 
 function parseIsoDate(value: unknown): string | null {

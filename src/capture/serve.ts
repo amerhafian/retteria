@@ -8,11 +8,15 @@ export function captureAllowed(phase: string | null, consent: string | null): bo
 }
 
 export async function serveCapture(request: Request, env: MistralEnv): Promise<Response> {
-  const decision = await sessionCaptureDecision(request);
-  if (decision !== "allowed") {
-    const status = decision === "denied" ? 403 : 401;
-    const error = decision === "denied" ? "ai_not_included" : "auth_required";
-    return Response.json({ error }, { status });
+  const url = new URL(request.url);
+  const health = request.method === "GET" && url.pathname === "/api/capture/health";
+  if (!health) {
+    const decision = await sessionCaptureDecision(request);
+    if (decision !== "allowed") {
+      const status = decision === "denied" ? 403 : 401;
+      const error = decision === "denied" ? "ai_not_included" : "auth_required";
+      return Response.json({ error }, { status });
+    }
   }
   try {
     return handleCapture(request, captureDepsFromEnv(env, true));

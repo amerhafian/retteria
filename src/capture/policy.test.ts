@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { applyConfirmation, normalizeCommittedItem, normalizeItem } from "./policy";
+import { applyConfirmation, normalizeCommittedItem, normalizeItem, normalizePhotoItem } from "./policy";
 
 const sure = {
   name: "Vollmilch",
@@ -23,6 +23,19 @@ describe("confirmation", () => {
     assert.equal(draft.needsConfirmation, false);
     assert.equal(draft.items[0]?.bestBefore, "2026-12-24");
     assert.deepEqual(draft.items[0]?.uncertainFields, []);
+  });
+
+  it("asks when a photo is marked illegible even if the model was confident", () => {
+    const item = normalizePhotoItem({ ...sure, confidence: 0.98, legible: false });
+    assert.deepEqual(item.uncertainFields, ["name", "amount", "bestBefore"]);
+    assert.equal(item.confidence < 0.8, true);
+    const draft = applyConfirmation({
+      source: "photo",
+      transcript: null,
+      needsConfirmation: false,
+      items: [item],
+    });
+    assert.equal(draft.needsConfirmation, true);
   });
 
   it("asks when a photo has no readable best-before", () => {
@@ -84,6 +97,12 @@ describe("confirmation", () => {
       "photo",
     );
     assert.ok(item.uncertainFields.includes("amount"));
+  });
+
+  it("reads a European best-before date from a photo", () => {
+    const item = normalizePhotoItem({ ...sure, bestBefore: "28.12.2026", legible: true });
+    assert.equal(item.bestBefore, "2026-12-28");
+    assert.deepEqual(item.uncertainFields, []);
   });
 
   it("drops an impossible date and asks again", () => {

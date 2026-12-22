@@ -42,6 +42,12 @@ describe("Mistral calls", () => {
         body: String(init?.body),
         authorization: headers.get("authorization") ?? "",
       });
+      const payload = JSON.parse(String(init?.body ?? "{}")) as { response_format?: unknown };
+      if (!payload.response_format) {
+        return Response.json({
+          choices: [{ message: { content: "Vollmilch 1 l MHD 24.12.2026" } }],
+        });
+      }
       return Response.json({
         choices: [
           {
@@ -54,6 +60,7 @@ describe("Mistral calls", () => {
                 bestBefore: "2026-12-24",
                 confidence: 0.96,
                 uncertainFields: [],
+                legible: true,
               }),
             },
           },
@@ -65,25 +72,47 @@ describe("Mistral calls", () => {
       mediaType: "image/jpeg",
       filename: "mhd.jpg",
     });
-    assert.equal(calls.length, 1);
+    assert.equal(calls.length, 2);
     assert.equal(calls[0]?.url, `${EU}/v1/chat/completions`);
+    assert.equal(calls[1]?.url, `${EU}/v1/chat/completions`);
     assert.equal(calls[0]?.authorization, "Bearer test-key");
-    const body = JSON.parse(calls[0]?.body ?? "{}") as {
+    const readBody = JSON.parse(calls[0]?.body ?? "{}") as {
       temperature: number;
       model: string;
+      response_format?: unknown;
       messages: Array<{ content: Array<{ image_url?: string }> }>;
     };
-    assert.equal(body.temperature, 0);
-    assert.equal(body.model, "mistral-small-latest");
-    const photoFormat = JSON.parse(calls[0]?.body ?? "{}") as {
+    assert.equal(readBody.temperature, 0);
+    assert.equal(readBody.model, "mistral-small-latest");
+    assert.equal(readBody.response_format, undefined);
+    assert.equal(readBody.messages[0]?.content[1]?.image_url?.startsWith("data:image/jpeg;base64,"), true);
+    const photoFormat = JSON.parse(calls[1]?.body ?? "{}") as {
       response_format?: { json_schema?: { schema?: unknown; schema_definition?: unknown } };
     };
     assert.equal(photoFormat.response_format?.json_schema?.schema_definition, undefined);
     assert.equal(typeof photoFormat.response_format?.json_schema?.schema, "object");
-    assert.equal(body.messages[1]?.content[1]?.image_url?.startsWith("data:image/jpeg;base64,"), true);
-    assert.equal(JSON.stringify(body).includes("training"), false);
+    assert.equal(JSON.stringify(calls).includes("training"), false);
     assert.equal(draft.needsConfirmation, false);
     assert.equal(draft.items[0]?.name, "Vollmilch");
+    assert.equal(draft.items[0]?.amount.label, "1 l");
+    assert.equal(draft.items[0]?.bestBefore, "2026-12-24");
+  });
+
+  it("asks for confirmation when a photo has no readable text", async () => {
+    let structured = false;
+    const extractor = createEuExtractor({ MISTRAL_API_KEY: "test-key" }, async (_url, init) => {
+      const payload = JSON.parse(String(init?.body ?? "{}")) as { response_format?: unknown };
+      if (payload.response_format) structured = true;
+      return Response.json({ choices: [{ message: { content: "EMPTY" } }] });
+    });
+    const draft = await extractor.extractPhoto({
+      bytes: Uint8Array.from([1, 2, 3]),
+      mediaType: "image/jpeg",
+      filename: "unscharf.jpg",
+    });
+    assert.equal(structured, false);
+    assert.equal(draft.needsConfirmation, true);
+    assert.deepEqual(draft.items[0]?.uncertainFields, ["name", "amount", "bestBefore"]);
   });
 
   it("transcribes on the EU audio route, then parses items, with no file upload", async () => {

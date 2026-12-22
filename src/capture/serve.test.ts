@@ -22,6 +22,17 @@ after(() => {
 });
 
 describe('server capture', () => {
+  it('reports capture health without a session and without the key', async () => {
+    const response = await serveCapture(new Request('http://app.test/api/capture/health'), {
+      MISTRAL_API_KEY: 'test-key',
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.eu, 'https://api.eu.mistral.ai');
+    assert.equal(body.aiConfigured, true);
+    assert.equal(JSON.stringify(body).includes('test-key'), false);
+  });
+
   it('fails clearly when the EU key is missing and does not call Mistral', async () => {
     let called = false;
     const deps = captureDepsFromEnv({}, true);
