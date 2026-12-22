@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { colors } from '../theme';
+import { PressScale } from './PressScale';
 import { TabMark } from './TabMark';
 
 export function Dock({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
@@ -13,7 +14,7 @@ export function Dock({ state, descriptors, emitter, navigateToTab, insets }: Bot
           const label = options.title ?? route.name;
           const color = focused ? colors.brown : colors.brownSoft;
           return (
-            <Pressable
+            <PressScale
               accessibilityLabel={options.tabBarAccessibilityLabel}
               accessibilityRole="button"
               accessibilityState={{ selected: focused }}
@@ -33,7 +34,7 @@ export function Dock({ state, descriptors, emitter, navigateToTab, insets }: Bot
               <Text className="mt-0.5 text-[10px] font-semibold" numberOfLines={1} style={{ color }}>
                 {label}
               </Text>
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>
