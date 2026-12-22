@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { colors } from '../theme';
+import { PressScale } from './PressScale';
 import { displayFont } from './type';
 
 const accentClass: Record<string, string> = {
@@ -75,17 +76,17 @@ export function Button({
     tone === 'primary' ? 'border-ink bg-ink' : tone === 'danger' ? 'border-fruit bg-card' : 'border-line bg-card';
   const text = tone === 'primary' ? 'text-cream' : tone === 'danger' ? 'text-fruit' : 'text-ink';
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
-      className={`min-h-11 items-center justify-center self-stretch rounded-full border px-2.5 py-2.5 active:opacity-80 ${surface} ${
+      className={`min-h-11 items-center justify-center self-stretch rounded-full border px-2.5 py-2.5 ${surface} ${
         block ? 'mt-3' : ''
       } ${disabled ? 'opacity-40' : ''}`}
       disabled={disabled}
       onPress={onPress}
       testID={testID}>
       <Text className={`text-center text-[14px] font-bold leading-4 ${text}`}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -103,7 +104,7 @@ export function Choice<T extends string>({
       {options.map((option) => {
         const selected = option.id === value;
         return (
-          <Pressable
+          <PressScale
             accessibilityRole="button"
             accessibilityState={{ selected }}
             className={`min-h-10 flex-1 items-center justify-center rounded-full px-2 py-2 ${selected ? 'bg-ink' : ''}`}
@@ -113,7 +114,7 @@ export function Choice<T extends string>({
             <Text className={`text-center text-[13px] font-bold leading-4 ${selected ? 'text-cream' : 'text-ink'}`}>
               {option.label}
             </Text>
-          </Pressable>
+          </PressScale>
         );
       })}
     </View>

@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Text, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { acceptDraft, readCaptureHealth, requestCapture, type CaptureItem, type CaptureSource, type CaptureUpload } from '@/src/capture-client';
-import { NativePhotoButtons, NativeRecordButton } from '@/src/components/NativeCapture';
-import { WebFileButton, WebRecordButton } from '@/src/components/WebCapture';
+import { CaptureModes, type CaptureMode } from '@/src/components/CaptureModes';
+import { DictationControl } from '@/src/components/DictationControl';
+import { pickNativePhoto } from '@/src/components/NativeCapture';
+import { PhotoStage } from '@/src/components/PhotoStage';
 import { Screen } from '@/src/components/Screen';
-import { Actions, Body, Button, Card, CardTitle, Choice, Feedback, Field, Muted, Title } from '@/src/components/ui';
+import { Body, Button, Card, CardTitle, Feedback, Field, Muted, Title } from '@/src/components/ui';
+import { previewFromUpload } from '@/src/components/WebCapture';
 import { addDays, formatDe, parseDate, readProductForm } from '@/src/domain';
 import { canCapture } from '@/src/roles/permissions';
 import { useStore } from '@/src/store';
 import { colors } from '@/src/theme';
-
-type Mode = 'foto' | 'diktat' | 'manuell';
 
 type DraftRow = {
   key: string;
@@ -22,16 +25,37 @@ type DraftRow = {
   unit: string | null;
 };
 
+function ModePane({ mode, children }: { mode: CaptureMode; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  const progress = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduced) {
+      progress.value = 1;
+      return;
+    }
+    progress.value = 0;
+    progress.value = withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) });
+  }, [mode, progress, reduced]);
+
+  const motion = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: (1 - progress.value) * 12 }],
+  }));
+
+  return <Animated.View style={motion}>{children}</Animated.View>;
+}
+
 export default function ErfassenScreen() {
   const store = useStore();
   const editing = store.role !== null && canCapture(store.role);
   const ai = store.entitlements.photo && store.entitlements.dictation;
-  const [mode, setMode] = useState<Mode>('manuell');
+  const [mode, setMode] = useState<CaptureMode>(ai ? 'diktat' : 'manuell');
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [date, setDate] = useState('');
   const [photo, setPhoto] = useState<CaptureUpload | null>(null);
-  const [audio, setAudio] = useState<CaptureUpload | null>(null);
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [source, setSource] = useState<CaptureSource | null>(null);
   const [transcript, setTranscript] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<DraftRow[] | null>(null);
@@ -55,10 +79,24 @@ export default function ErfassenScreen() {
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (previewUri && previewUri.startsWith('blob:')) URL.revokeObjectURL(previewUri);
+    };
+  }, [previewUri]);
+
   function clearResult() {
     setDrafts(null);
     setSource(null);
     setTranscript(null);
+  }
+
+  function rememberPhoto(next: CaptureUpload) {
+    setPhoto(next);
+    setPreviewUri((current) => {
+      if (current && current.startsWith('blob:')) URL.revokeObjectURL(current);
+      return previewFromUpload(next);
+    });
   }
 
   function saveRows(items: { name: string; quantity: string; expiresOn: string | null }[], lead: string) {
@@ -69,6 +107,11 @@ export default function ErfassenScreen() {
       return;
     }
     clearResult();
+    setPhoto(null);
+    setPreviewUri((current) => {
+      if (current && current.startsWith('blob:')) URL.revokeObjectURL(current);
+      return null;
+    });
     setError(null);
     setSaved(lead);
   }
@@ -96,7 +139,7 @@ export default function ErfassenScreen() {
       return;
     }
     if (!file) {
-      setError(kind === 'photo' ? 'Bitte ein Foto wählen.' : 'Bitte eine Aufnahme oder Audiodatei wählen.');
+      setError(kind === 'photo' ? 'Bitte ein Foto wählen.' : 'Bitte eine Aufnahme machen.');
       return;
     }
     setBusy(true);
@@ -199,20 +242,19 @@ export default function ErfassenScreen() {
   return (
     <Screen>
       <Title>Erfassen</Title>
-      <Body>Foto, Diktat oder von Hand. Nach der Probe ohne Abo nur von Hand.</Body>
-      {health ? <Muted>{health}</Muted> : null}
-      <Choice
+      <Muted>{ai ? 'Foto, Stimme oder von Hand. Ein Weg, ein Einkauf.' : 'Nach der Probe ohne Abo nur von Hand.'}</Muted>
+      {health ? (
+        <View className="mb-3 rounded-2xl bg-ink/5 px-3.5 py-2.5">
+          <Text className="text-[13px] leading-5 text-inkSoft">{health}</Text>
+        </View>
+      ) : null}
+      <CaptureModes
         onChange={(next) => {
           setMode(next);
           clearResult();
           setError(null);
           setSaved(null);
         }}
-        options={[
-          { id: 'foto', label: 'Foto', testID: 'mode-foto' },
-          { id: 'diktat', label: 'Diktat', testID: 'mode-diktat' },
-          { id: 'manuell', label: 'Manuell', testID: 'mode-manuell' },
-        ]}
         value={mode}
       />
       {saved ? <Feedback tone="good">{saved}</Feedback> : null}
@@ -224,81 +266,68 @@ export default function ErfassenScreen() {
           <Button label="Einwilligung erteilen" onPress={() => store.setConsent(true)} testID="einwilligung-erfassen" />
         </Card>
       ) : null}
-      {mode === 'manuell' ? (
-        <Card accent={colors.leaf}>
-          <CardTitle>Manuell</CardTitle>
-          <Muted>Name, Menge und Datum selbst eintragen.</Muted>
-          <Field label="Name" onChangeText={setName} placeholder="zum Beispiel Milch" testID="manuell-name" value={name} />
-          <Field label="Menge" onChangeText={setQuantity} placeholder="zum Beispiel 1 L" testID="manuell-menge" value={quantity} />
-          <Field label="Datum" onChangeText={setDate} placeholder="TT.MM.JJJJ" testID="manuell-datum" value={date} />
-          <Actions>
-            <Button label="Heute" onPress={() => setDate(formatDe(store.today))} testID="datum-heute" tone="quiet" />
-            <Button label="In 3 Tagen" onPress={() => setDate(formatDe(addDays(store.today, 3)))} testID="datum-woche" tone="quiet" />
-            <Button label="In 14 Tagen" onPress={() => setDate(formatDe(addDays(store.today, 14)))} testID="datum-spaeter" tone="quiet" />
-          </Actions>
-          <Button block label="Speichern" onPress={saveManual} testID="erfassen-speichern" />
-        </Card>
-      ) : null}
-      {mode === 'foto' ? (
-        <Card accent={colors.fruit}>
-          <CardTitle>Foto</CardTitle>
-          <Muted>Foto von Produkt oder Mindesthaltbarkeitsdatum. Die Auswertung läuft auf dem Server, nur in der EU.</Muted>
-          {ai ? (
-            <>
-              <WebFileButton
-                accept="image/jpeg,image/png,image/webp"
-                disabled={busy || !store.consent}
-                label={photo ? photo.filename : 'Foto wählen'}
-                onFile={(file) => setPhoto({ kind: 'blob', file, filename: file.name || 'foto.jpg' })}
-                testID="foto-datei"
-              />
-              <NativePhotoButtons disabled={busy || !store.consent} onFile={setPhoto} />
-              <Button
-                disabled={busy || !store.consent}
-                label={busy ? 'Wird gelesen …' : 'Foto auswerten'}
-                onPress={() => void runCapture('photo', photo)}
-                testID="erfassen-foto-senden"
-              />
-            </>
+      <ModePane mode={mode}>
+        {mode === 'manuell' ? (
+          <View className="rounded-[28px] border border-line bg-card px-4 pb-5 pt-5">
+            <Text className="text-[12px] font-bold uppercase tracking-[1.4px] text-leaf">Von Hand</Text>
+            <Text className="mb-4 mt-1 text-[22px] leading-7 text-ink">Name, Menge, Datum.</Text>
+            <Field label="Name" onChangeText={setName} placeholder="zum Beispiel Milch" testID="manuell-name" value={name} />
+            <Field label="Menge" onChangeText={setQuantity} placeholder="zum Beispiel 1 L" testID="manuell-menge" value={quantity} />
+            <Field label="Datum" onChangeText={setDate} placeholder="TT.MM.JJJJ" testID="manuell-datum" value={date} />
+            <View className="mb-4 flex-row flex-wrap gap-2">
+              <Button label="Heute" onPress={() => setDate(formatDe(store.today))} testID="datum-heute" tone="quiet" />
+              <Button label="In 3 Tagen" onPress={() => setDate(formatDe(addDays(store.today, 3)))} testID="datum-woche" tone="quiet" />
+              <Button label="In 14 Tagen" onPress={() => setDate(formatDe(addDays(store.today, 14)))} testID="datum-spaeter" tone="quiet" />
+            </View>
+            <Button block label="Speichern" onPress={saveManual} testID="erfassen-speichern" />
+          </View>
+        ) : null}
+        {mode === 'foto' ? (
+          ai ? (
+            <PhotoStage
+              busy={busy}
+              disabled={busy || !store.consent}
+              filename={photo?.filename ?? null}
+              onCamera={() => {
+                void pickNativePhoto(true).then((file) => {
+                  if (file) rememberPhoto(file);
+                });
+              }}
+              onEvaluate={() => void runCapture('photo', photo)}
+              onLibrary={() => {
+                void pickNativePhoto(false).then((file) => {
+                  if (file) rememberPhoto(file);
+                });
+              }}
+              onPick={(file) => rememberPhoto({ kind: 'blob', file, filename: file.name || 'foto.jpg' })}
+              previewUri={previewUri}
+            />
           ) : (
-            <Body>Foto gibt es in der Probe und im Abo.</Body>
-          )}
-        </Card>
-      ) : null}
-      {mode === 'diktat' ? (
-        <Card accent={colors.week}>
-          <CardTitle>Diktat</CardTitle>
-          <Muted>Gesprochener Einkauf. Die Sprache wird in der EU transkribiert und danach in Positionen zerlegt.</Muted>
-          {ai ? (
-            <>
-              <WebRecordButton
-                disabled={busy || !store.consent}
-                onFile={(file) => setAudio({ kind: 'blob', file, filename: file.name || 'aufnahme.webm' })}
-              />
-              <NativeRecordButton disabled={busy || !store.consent} onFile={setAudio} />
-              <WebFileButton
-                accept="audio/webm,audio/wav,audio/mpeg,audio/mp4,audio/ogg"
-                disabled={busy || !store.consent}
-                label={audio ? audio.filename : 'Audiodatei wählen'}
-                onFile={(file) => setAudio({ kind: 'blob', file, filename: file.name || 'aufnahme.webm' })}
-                testID="diktat-datei"
-              />
-              <Button
-                disabled={busy || !store.consent}
-                label={busy ? 'Wird gelesen …' : 'Diktat auswerten'}
-                onPress={() => void runCapture('dictation', audio)}
-                testID="erfassen-diktat-senden"
-              />
-            </>
+            <View className="rounded-[28px] border border-line bg-card px-4 py-5">
+              <Body>Foto gibt es in der Probe und im Abo.</Body>
+            </View>
+          )
+        ) : null}
+        {mode === 'diktat' ? (
+          ai ? (
+            <DictationControl
+              busy={busy}
+              disabled={busy || !store.consent}
+              onComplete={(file) => void runCapture('dictation', file)}
+              onError={setError}
+            />
           ) : (
-            <Body>Diktat gibt es in der Probe und im Abo.</Body>
-          )}
-        </Card>
-      ) : null}
+            <View className="rounded-[28px] border border-line bg-card px-4 py-5">
+              <Body>Diktat gibt es in der Probe und im Abo.</Body>
+            </View>
+          )
+        ) : null}
+      </ModePane>
       {drafts && source ? (
-        <Card>
-          <CardTitle>Prüfen</CardTitle>
-          <Body>Etwas war unklar. Erst danach kommt es in den Bestand.</Body>
+        <View className="mt-4 rounded-[28px] border border-line bg-card px-4 py-5">
+          <Text className="text-[12px] font-bold uppercase tracking-[1.4px] text-week">Prüfen</Text>
+          <Text className="mb-3 mt-1 text-[22px] leading-7 text-ink">Etwas war unklar.</Text>
+          <Body>Erst nach der Korrektur kommt es in den Bestand.</Body>
           {transcript ? <Muted>{`Gesagt: ${transcript}`}</Muted> : null}
           {drafts.map((draft) => (
             <Card accent={colors.fruit} key={draft.key}>
@@ -327,7 +356,7 @@ export default function ErfassenScreen() {
             </Card>
           ))}
           <Button block label="In den Bestand übernehmen" onPress={saveDrafts} testID="erfassen-uebernehmen" />
-        </Card>
+        </View>
       ) : null}
     </Screen>
   );
