@@ -4,6 +4,16 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_ORIGIN": "https://retteria.hafian.tech"
+      },
+      "android": {
+        "buildType": "apk",
+        "package": "de.retteria.app"
+      }
+    },
     "production": {
       "distribution": "store",
       "env": {
