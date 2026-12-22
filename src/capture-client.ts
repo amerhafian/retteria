@@ -32,7 +32,25 @@ const errors: Record<string, string> = {
   household_required: 'Der Haushalt fehlt.',
   mistral_base_must_be_eu: 'Mistral darf nur über den EU-Dienst aufgerufen werden.',
   capture_failed: 'Die Auswertung ist fehlgeschlagen.',
+  empty_stock: 'Der Bestand ist leer. Ohne Zutaten gibt es keine Rezeptidee.',
+  auth_required: 'Bitte erneut anmelden.',
 };
+
+const recipeErrors: Record<string, string> = {
+  missing_key: 'Auf dem Server liegt kein Mistral-Schlüssel. Es wurde kein Modell aufgerufen.',
+  mistral: 'Mistral in der EU hat die Anfrage nicht angenommen.',
+  invalid_model_json: 'Mistral hat keine lesbare Antwort geliefert.',
+  ai_not_included: 'Die Rezeptidee gibt es in der Probe und im Abo, und nur mit Einwilligung.',
+  empty_stock: 'Der Bestand ist leer. Ohne Zutaten gibt es keine Rezeptidee.',
+  auth_required: 'Bitte erneut anmelden.',
+  mistral_base_must_be_eu: 'Mistral darf nur über den EU-Dienst aufgerufen werden.',
+  capture_failed: 'Die Rezeptidee ist nicht verfügbar.',
+};
+
+export function recipeErrorText(code: string | undefined): string {
+  if (!code) return 'Die Rezeptidee ist nicht verfügbar.';
+  return recipeErrors[code] ?? 'Die Rezeptidee ist nicht verfügbar.';
+}
 
 export function captureErrorText(code: string | undefined): string {
   if (!code) return 'Die Auswertung ist nicht erreichbar.';
@@ -86,7 +104,6 @@ export async function requestCapture(input: {
 }
 
 export async function requestRecipe(input: {
-  names: string[];
   phase: string;
   consent: boolean;
 }): Promise<{ ok: true; title: string; text: string } | { ok: false; error: string }> {
@@ -98,7 +115,7 @@ export async function requestRecipe(input: {
         ...authorizationHeader(),
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ names: input.names }),
+      body: JSON.stringify({}),
     });
   } catch (error) {
     return { ok: false, error: originError(error, 'Die Rezeptidee ist nicht verfügbar.') };
@@ -110,7 +127,8 @@ export async function requestRecipe(input: {
     return { ok: false, error: 'Die Rezeptidee ist nicht verfügbar.' };
   }
   if (!response.ok || !payload || typeof payload !== 'object') {
-    return { ok: false, error: 'Die Rezeptidee ist nicht verfügbar.' };
+    const code = payload && typeof payload === 'object' && 'error' in payload ? String((payload as { error: unknown }).error) : '';
+    return { ok: false, error: recipeErrorText(code) };
   }
   const title = 'title' in payload && typeof payload.title === 'string' ? payload.title : '';
   const text = 'text' in payload && typeof payload.text === 'string' ? payload.text : '';
