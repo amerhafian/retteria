@@ -332,22 +332,24 @@ export function DictationControl({
 const styles = StyleSheet.create({
   stage: {
     alignItems: 'center',
-    backgroundColor: colors.brown,
+    backgroundColor: colors.card,
+    borderColor: colors.line,
     borderRadius: 28,
+    borderWidth: 1,
     overflow: 'hidden',
     paddingBottom: 22,
     paddingHorizontal: 16,
     paddingTop: 22,
   },
   kicker: {
-    color: colors.highlight,
+    color: colors.fruit,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
   lead: {
-    color: 'rgba(246, 241, 231, 0.78)',
+    color: colors.brownSoft,
     fontSize: 15,
     lineHeight: 21,
     marginTop: 8,
@@ -391,8 +393,8 @@ const styles = StyleSheet.create({
     borderColor: colors.fruit,
   },
   shellLive: {
-    backgroundColor: colors.card,
-    borderColor: 'rgba(246, 241, 231, 0.16)',
+    backgroundColor: '#FFFFFF',
+    borderColor: colors.line,
   },
   micButton: {
     alignItems: 'center',
@@ -501,12 +503,12 @@ const styles = StyleSheet.create({
     width: 10,
   },
   statusText: {
-    color: colors.cream,
+    color: colors.brown,
     fontSize: 15,
     fontWeight: '600',
   },
   hint: {
-    color: 'rgba(246, 241, 231, 0.7)',
+    color: colors.brownSoft,
     fontSize: 14,
     lineHeight: 20,
     marginTop: 4,

@@ -52,6 +52,11 @@ export default function AboScreen() {
     providers: [],
   });
   const meter = trialProgress(store.subscription?.trialStartedAt, store.subscription?.trialEndsAt, now);
+  const trial = model.phase === 'trial';
+  const heroKicker = trial ? 'rgba(246,241,231,0.72)' : colors.brownSoft;
+  const heroTitle = trial ? colors.cream : colors.brown;
+  const heroBody = trial ? colors.cream : colors.brown;
+  const heroMuted = trial ? 'rgba(246,241,231,0.78)' : colors.brownSoft;
 
   return (
     <Screen>
@@ -68,18 +73,18 @@ export default function AboScreen() {
       </Text>
 
       <PlanHero phase={model.phase}>
-        <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.5, color: 'rgba(246,241,231,0.72)' }}>
+        <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1.5, color: heroKicker }}>
           AKTUELLER STAND
         </Text>
-        <Text style={{ marginTop: 8, fontFamily: displayFont, fontSize: 32, lineHeight: 36, color: colors.cream }}>
+        <Text style={{ marginTop: 8, fontFamily: displayFont, fontSize: 32, lineHeight: 36, color: heroTitle }}>
           {model.headline}
         </Text>
-        <Text style={{ marginTop: 10, fontSize: 15, lineHeight: 22, color: colors.cream }}>{model.summary}</Text>
+        <Text style={{ marginTop: 10, fontSize: 15, lineHeight: 22, color: heroBody }}>{model.summary}</Text>
         {model.trialLine ? (
-          <Text style={{ marginTop: 10, fontSize: 13, lineHeight: 19, color: 'rgba(246,241,231,0.78)' }}>{model.trialLine}</Text>
+          <Text style={{ marginTop: 10, fontSize: 13, lineHeight: 19, color: heroMuted }}>{model.trialLine}</Text>
         ) : null}
         {model.planLine ? (
-          <Text style={{ marginTop: 6, fontSize: 13, lineHeight: 19, color: 'rgba(246,241,231,0.78)' }}>{model.planLine}</Text>
+          <Text style={{ marginTop: 6, fontSize: 13, lineHeight: 19, color: heroMuted }}>{model.planLine}</Text>
         ) : null}
         {model.phase === 'trial' && meter !== null ? <TrialMeter progress={meter} /> : null}
       </PlanHero>

@@ -11,7 +11,7 @@ const modes: { id: CaptureMode; label: string; hint: string; testID: string }[] 
 ];
 
 function ModeGlyph({ id, active }: { id: CaptureMode; active: boolean }) {
-  const ink = active ? colors.cream : colors.brown;
+  const ink = active ? colors.fruit : colors.brown;
   if (id === 'foto') {
     return (
       <View className="h-7 w-8 items-center justify-center">
@@ -58,14 +58,14 @@ export function CaptureModes({
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             className={`min-h-[76px] flex-1 items-center justify-center rounded-[22px] px-2 py-2.5 ${
-              active ? 'bg-ink' : 'border border-line bg-card'
+              active ? 'border-2 border-fruit bg-card' : 'border border-line bg-card'
             }`}
             key={mode.id}
             onPress={() => onChange(mode.id)}
             testID={mode.testID}>
             <ModeGlyph active={active} id={mode.id} />
-            <Text className={`mt-1 text-[13px] font-bold ${active ? 'text-cream' : 'text-ink'}`}>{mode.label}</Text>
-            <Text className={`text-[11px] ${active ? 'text-cream/70' : 'text-inkSoft'}`}>{mode.hint}</Text>
+            <Text className={`mt-1 text-[13px] font-bold ${active ? 'text-fruit' : 'text-ink'}`}>{mode.label}</Text>
+            <Text className={`text-[11px] ${active ? 'text-fruit' : 'text-inkSoft'}`}>{mode.hint}</Text>
           </PressScale>
         );
       })}

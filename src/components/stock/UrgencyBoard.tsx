@@ -69,12 +69,14 @@ const styles = StyleSheet.create({
   hero: {
     marginBottom: 10,
     borderRadius: 24,
-    backgroundColor: colors.brown,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   kicker: {
-    color: '#E8DCC8',
+    color: colors.brownSoft,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.4,
@@ -82,14 +84,14 @@ const styles = StyleSheet.create({
   },
   total: {
     marginTop: 2,
-    color: colors.cream,
+    color: colors.brown,
     fontFamily: displayFont,
     fontSize: 42,
     lineHeight: 46,
   },
   heroCopy: {
     marginTop: 2,
-    color: '#F0E4D4',
+    color: colors.brownSoft,
     fontSize: 14,
     lineHeight: 19,
   },

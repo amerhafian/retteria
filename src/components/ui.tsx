@@ -107,11 +107,11 @@ export function Choice<T extends string>({
           <PressScale
             accessibilityRole="button"
             accessibilityState={{ selected }}
-            className={`min-h-10 flex-1 items-center justify-center rounded-full px-2 py-2 ${selected ? 'bg-ink' : ''}`}
+            className={`min-h-10 flex-1 items-center justify-center rounded-full px-2 py-2 ${selected ? 'border border-line bg-card' : ''}`}
             key={option.id}
             onPress={() => onChange(option.id)}
             testID={option.testID}>
-            <Text className={`text-center text-[13px] font-bold leading-4 ${selected ? 'text-cream' : 'text-ink'}`}>
+            <Text className={`text-center text-[13px] font-bold leading-4 ${selected ? 'text-fruit' : 'text-ink'}`}>
               {option.label}
             </Text>
           </PressScale>
