@@ -1,10 +1,13 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { PressScale, enterDown, layoutSpring } from '@/src/components/household-motion';
+import { colors } from '@/src/theme';
 import { useStore } from '../store';
 import { downloadAccountExport } from './download-export';
 
-function Pill({
+function Chip({
   label,
   onPress,
   testID,
@@ -16,38 +19,80 @@ function Pill({
   danger?: boolean;
 }) {
   return (
-    <Pressable
-      className={`rounded-full border bg-card px-3 py-2 active:opacity-80 ${danger ? 'border-fruit' : 'border-line'}`}
+    <PressScale
       onPress={onPress}
-      testID={testID}>
-      <Text className={`text-[13px] font-semibold ${danger ? 'text-fruit' : 'text-ink'}`}>{label}</Text>
-    </Pressable>
+      testID={testID}
+      style={{
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: danger ? colors.fruit : colors.line,
+        backgroundColor: colors.card,
+        paddingHorizontal: 13,
+        paddingVertical: 9,
+      }}>
+      <Text style={{ fontSize: 13, fontWeight: '700', color: danger ? colors.fruit : colors.brown }}>{label}</Text>
+    </PressScale>
   );
 }
 
 export function AccountBar() {
   const store = useStore();
   const [confirmAccount, setConfirmAccount] = useState(false);
+  const initial = store.actor.displayName.slice(0, 1).toUpperCase() || 'K';
 
   function download() {
     void downloadAccountExport(store.exportData());
   }
 
   return (
-    <View className="mb-4">
-      <Text className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-inkSoft">Konto</Text>
-      <Text className="mb-1 text-[15px] font-bold text-ink">{store.actor.displayName}</Text>
-      <Text className="mb-2 text-[13px] leading-5 text-inkSoft">Export nur für dieses Konto, aus den gespeicherten Daten.</Text>
-      <View className="flex-row flex-wrap items-center gap-2">
-        <Pill label="Export" onPress={download} testID="konto-export" />
-        <Pill label="Datenschutz" onPress={() => router.push('/datenschutz' as Href)} testID="datenschutz-konto" />
-        <Pill label="Abmelden" onPress={() => store.logout()} testID="konto-abmelden" />
+    <Animated.View
+      entering={enterDown}
+      layout={layoutSpring}
+      style={{
+        marginBottom: 16,
+        borderRadius: 26,
+        borderWidth: 1,
+        borderColor: colors.line,
+        backgroundColor: colors.card,
+        padding: 16,
+      }}>
+      <Text style={{ marginBottom: 10, fontSize: 11, fontWeight: '800', letterSpacing: 1.4, color: colors.brownSoft }}>
+        KONTO
+      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+        <View
+          style={{
+            width: 46,
+            height: 46,
+            borderRadius: 16,
+            backgroundColor: colors.brown,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <Text style={{ color: colors.cream, fontSize: 18, fontWeight: '800' }}>{initial}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 17, fontWeight: '800', color: colors.brown }}>{store.actor.displayName}</Text>
+          <Text style={{ marginTop: 2, fontSize: 13, lineHeight: 18, color: colors.brownSoft }}>
+            Export nur für dieses Konto, aus den gespeicherten Daten.
+          </Text>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Chip label="Export" onPress={download} testID="konto-export" />
+        <Chip label="Datenschutz" onPress={() => router.push('/datenschutz' as Href)} testID="datenschutz-konto" />
+        <Chip label="Abmelden" onPress={() => store.logout()} testID="konto-abmelden" />
         {confirmAccount ? (
-          <Pill danger label="Konto endgültig löschen" onPress={() => store.deleteAccount()} testID="konto-loeschen-bestaetigen" />
+          <Chip
+            danger
+            label="Konto endgültig löschen"
+            onPress={() => store.deleteAccount()}
+            testID="konto-loeschen-bestaetigen"
+          />
         ) : (
-          <Pill danger label="Konto löschen" onPress={() => setConfirmAccount(true)} testID="konto-loeschen" />
+          <Chip danger label="Konto löschen" onPress={() => setConfirmAccount(true)} testID="konto-loeschen" />
         )}
       </View>
-    </View>
+    </Animated.View>
   );
 }
