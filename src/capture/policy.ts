@@ -83,6 +83,10 @@ function normalizeAmount(
     unit = unit ?? "Stück";
     label = "1 Stück";
   }
+  if (source === "dictation" && !amountUncertain && quantity != null && !unit) {
+    unit = "Stück";
+    if (!label || label === formatQuantity(quantity)) label = `${formatQuantity(quantity)} Stück`;
+  }
   if (source === "photo" && quantity == null && !label) uncertain.add("amount");
   if (!label && quantity != null) {
     label = unit ? `${formatQuantity(quantity)} ${unit}` : formatQuantity(quantity);

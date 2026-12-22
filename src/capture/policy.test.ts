@@ -58,6 +58,16 @@ describe("confirmation", () => {
     );
   });
 
+  it("stores a counted dictation amount as Stück when no unit was spoken", () => {
+    const item = normalizeItem(
+      { name: "Eier", quantity: 10, unit: null, amountLabel: "10", bestBefore: null, confidence: 0.92, uncertainFields: [] },
+      "dictation",
+    );
+    assert.equal(item.amount.quantity, 10);
+    assert.equal(item.amount.unit, "Stück");
+    assert.equal(item.amount.label, "10 Stück");
+  });
+
   it("does not invent a quantity when the spoken amount was unclear", () => {
     const item = normalizeItem(
       { name: "Käse", quantity: null, unit: null, amountLabel: "", bestBefore: null, confidence: 0.9, uncertainFields: ["amount"] },

@@ -123,6 +123,7 @@ describe("Mistral calls", () => {
       [`${EU}/v1/audio/transcriptions`, `${EU}/v1/chat/completions`],
     );
     assert.equal(calls[0]?.form?.get("model"), "voxtral-mini-transcribe-3");
+    assert.equal(calls[0]?.form?.get("language"), "de");
     assert.equal(calls[0]?.form?.get("file_id"), null);
     assert.ok(calls[0]?.form?.get("file"));
     assert.match(calls[1]?.json ?? "", /zwei Milch und ein Brot/);

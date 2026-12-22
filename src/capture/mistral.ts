@@ -1,3 +1,4 @@
+import { settleDictationDraft } from "./dictation";
 import { euOrigin } from "./eu";
 import { applyConfirmation, normalizeItem } from "./policy";
 import type { AudioInput, CaptureDraft, ImageInput } from "./types";
@@ -73,6 +74,7 @@ export class MistralEuTranscriber implements Transcriber {
   async transcribe(audio: AudioInput): Promise<string> {
     const form = new FormData();
     form.set("model", this.model);
+    form.set("language", "de");
     form.set("file", new Blob([toBlobPart(audio.bytes)], { type: audio.mediaType }), audio.filename || "dictation.webm");
     const response = await this.fetchImpl(`${this.origin}/v1/audio/transcriptions`, {
       method: "POST",
@@ -141,7 +143,7 @@ export class MistralEuExtractor {
         transcript: "",
       });
     }
-    return this.complete(
+    const draft = await this.complete(
       "dictation",
       [
         { role: "system", content: SYSTEM_PROMPT },
@@ -150,6 +152,7 @@ export class MistralEuExtractor {
       dictationSchema,
       transcript,
     );
+    return settleDictationDraft(draft);
   }
 
   private async complete(
@@ -209,9 +212,14 @@ export class MistralEuExtractor {
 
 function dictationPrompt(transcript: string): string {
   return [
-    "A person dictated a shopping list. Split it into stock items.",
+    "A person dictated a German shopping list. Split it into stock items.",
     "Use only what was said. Do not invent products or dates.",
+    "Keep the spoken product name. A clearly spoken name such as Brot or Milch is certain.",
+    "ein, eine, or einen before a product means quantity 1.",
+    "A counted product without a spoken unit uses unit Stück, for example zehn Eier is 10 Stück.",
+    "Write amountLabel with the quantity and unit, for example 2 Liter, 500 g, or 1 Stück.",
     "bestBefore is an ISO date only when a best-before date was spoken, otherwise null.",
+    "Spoken dates such as 24. Dezember 2026 or haltbar bis 30. Januar 2027 become YYYY-MM-DD.",
     "A missing best-before that was not spoken is not uncertain.",
     "If the product or the amount is ambiguous, list that field in uncertainFields and lower confidence.",
     "When no amount was spoken, leave quantity null, unit null, and amountLabel empty.",
