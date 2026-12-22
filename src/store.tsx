@@ -277,7 +277,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     <StoreContext.Provider value={value}>
       {status === 'loading' ? (
         <View className="flex-1 items-center justify-center bg-cream">
-          <Text className="text-[16px] text-ink">Wird geladen …</Text>
+          <Text style={{ color: '#F4F1E6', fontFamily: 'Outfit_400Regular', fontSize: 16 }}>Wird geladen …</Text>
         </View>
       ) : null}
       {status === 'signed-out' && !privacy ? (

@@ -4,6 +4,7 @@ import { dateLabel, formatDe, groupByUrgency, parseDate, type Product, type Urge
 import { canCapture } from '@/src/roles/permissions';
 import { AdBanner } from '@/src/components/AdBanner';
 import { Screen } from '@/src/components/Screen';
+import { bodyBoldFont } from '@/src/components/type';
 import { Actions, Body, Button, Card, CardTitle, Feedback, Field, Muted, Title } from '@/src/components/ui';
 import { useStore } from '@/src/store';
 import { colors } from '@/src/theme';
@@ -31,7 +32,7 @@ export default function BestandScreen() {
         <View className={index === 0 ? 'mt-1' : 'mt-5'} key={section.id}>
           <View className="mb-2 flex-row items-center gap-2">
             <View className="h-2 w-2 rounded-full" style={{ backgroundColor: section.accent }} />
-            <Text className="text-[12px] font-bold uppercase tracking-[1.4px]" style={{ color: section.accent }}>
+            <Text className="text-[12px] uppercase tracking-[1.4px]" style={{ color: section.accent, fontFamily: bodyBoldFont }}>
               {`${section.title} · ${groups[section.id].length}`}
             </Text>
           </View>

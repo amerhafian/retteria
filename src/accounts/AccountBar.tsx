@@ -1,6 +1,8 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { PressScale } from '../components/PressScale';
+import { bodyBoldFont, bodyFont, bodyMediumFont } from '../components/type';
 import { useStore } from '../store';
 import { downloadAccountExport } from './download-export';
 
@@ -16,12 +18,14 @@ function Pill({
   danger?: boolean;
 }) {
   return (
-    <Pressable
-      className={`rounded-full border bg-card px-3 py-2 active:opacity-80 ${danger ? 'border-fruit' : 'border-line'}`}
+    <PressScale
+      className={`rounded-full border bg-card px-3 py-2 ${danger ? 'border-fruit' : 'border-line'}`}
       onPress={onPress}
       testID={testID}>
-      <Text className={`text-[13px] font-semibold ${danger ? 'text-fruit' : 'text-ink'}`}>{label}</Text>
-    </Pressable>
+      <Text className={`text-[13px] ${danger ? 'text-fruit' : 'text-ink'}`} style={{ fontFamily: bodyMediumFont }}>
+        {label}
+      </Text>
+    </PressScale>
   );
 }
 
@@ -35,9 +39,15 @@ export function AccountBar() {
 
   return (
     <View className="mb-4">
-      <Text className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-inkSoft">Konto</Text>
-      <Text className="mb-1 text-[15px] font-bold text-ink">{store.actor.displayName}</Text>
-      <Text className="mb-2 text-[13px] leading-5 text-inkSoft">Export nur für dieses Konto, aus den gespeicherten Daten.</Text>
+      <Text className="mb-2 text-[13px] uppercase tracking-wide text-inkSoft" style={{ fontFamily: bodyBoldFont }}>
+        Konto
+      </Text>
+      <Text className="mb-1 text-[15px] text-ink" style={{ fontFamily: bodyBoldFont }}>
+        {store.actor.displayName}
+      </Text>
+      <Text className="mb-2 text-[13px] leading-5 text-inkSoft" style={{ fontFamily: bodyFont }}>
+        Export nur für dieses Konto, aus den gespeicherten Daten.
+      </Text>
       <View className="flex-row flex-wrap items-center gap-2">
         <Pill label="Export" onPress={download} testID="konto-export" />
         <Pill label="Datenschutz" onPress={() => router.push('/datenschutz' as Href)} testID="datenschutz-konto" />

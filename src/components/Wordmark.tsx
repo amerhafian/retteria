@@ -1,9 +1,10 @@
 import { Text, View } from 'react-native';
-import { displayFont } from './type';
+import { colors } from '../theme';
+import { bodyMediumFont, displayFont } from './type';
 
 export function Wordmark() {
   return (
-    <View accessibilityLabel="Retteria. Rezepte statt Reste." accessibilityRole="image" accessible className="mb-5 mt-2">
+    <View accessibilityLabel="Retteria. Rezepte statt Reste." accessibilityRole="image" accessible className="mb-6 mt-1">
       <View className="flex-row items-center gap-3">
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="h-[52px] w-[46px]">
           <View className="absolute left-0 top-2 h-2.5 w-4 rounded-full bg-leaf" style={{ transform: [{ rotate: '38deg' }] }} />
@@ -14,13 +15,15 @@ export function Wordmark() {
           </View>
         </View>
         <View>
-          <Text className="text-[32px] leading-9 text-ink" style={{ fontFamily: displayFont }}>
+          <Text className="text-[34px] leading-9 text-ink" style={{ fontFamily: displayFont }}>
             Retteria
           </Text>
-          <Text className="text-[13px] leading-4 tracking-wide text-inkSoft">Rezepte statt Reste</Text>
+          <Text className="mt-0.5 text-[13px] leading-4 tracking-[1.6px] text-leaf" style={{ fontFamily: bodyMediumFont }}>
+            Rezepte statt Reste
+          </Text>
         </View>
       </View>
-      <View className="mt-4 h-px bg-line" />
+      <View className="mt-5 h-px" style={{ backgroundColor: colors.line }} />
     </View>
   );
 }

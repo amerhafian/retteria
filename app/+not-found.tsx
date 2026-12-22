@@ -13,7 +13,9 @@ export default function NotFoundScreen() {
           Diese Seite gibt es nicht.
         </Text>
         <Link href="/" className="mt-4">
-          <Text className="text-[16px] font-bold text-leaf">Zum Bestand</Text>
+          <Text className="text-[16px] text-leaf" style={{ fontFamily: 'Outfit_700Bold' }}>
+            Zum Bestand
+          </Text>
         </Link>
       </View>
     </>

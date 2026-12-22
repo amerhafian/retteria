@@ -32,7 +32,7 @@ html {
   scrollbar-gutter: stable;
 }
 body {
-  background-color: #E8DCC8;
-  color: #3C2415;
+  background-color: #070908;
+  color: #F4F1E6;
 }
 `;

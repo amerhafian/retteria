@@ -1,9 +1,4 @@
-import { Platform } from 'react-native';
-
-export const displayFont =
-  Platform.select({
-    ios: 'Georgia',
-    android: 'serif',
-    web: 'Georgia, "Iowan Old Style", Palatino, "Palatino Linotype", serif',
-    default: 'serif',
-  }) ?? 'serif';
+export const displayFont = 'Fraunces_700Bold';
+export const bodyFont = 'Outfit_400Regular';
+export const bodyMediumFont = 'Outfit_500Medium';
+export const bodyBoldFont = 'Outfit_700Bold';

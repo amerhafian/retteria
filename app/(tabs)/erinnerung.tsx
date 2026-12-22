@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 import { requestRecipe } from '@/src/capture-client';
 import { AdBanner } from '@/src/components/AdBanner';
 import { Screen } from '@/src/components/Screen';
+import { bodyFont } from '@/src/components/type';
 import { Body, Card, CardTitle, Muted, Title } from '@/src/components/ui';
 import { dateLabel, reminderProducts } from '@/src/domain';
 import { roleReceivesReminders } from '@/src/roles/permissions';
@@ -83,7 +84,9 @@ export default function ErinnerungScreen() {
         <Card accent={colors.fruit}>
           <CardTitle>Läuft bald ab</CardTitle>
           {due.length === 0 ? (
-            <Text className="py-4 text-center text-[14px] leading-6 text-inkSoft">In den nächsten drei Tagen läuft nichts ab.</Text>
+            <Text className="py-4 text-center text-[14px] leading-6 text-inkSoft" style={{ fontFamily: bodyFont }}>
+              In den nächsten drei Tagen läuft nichts ab.
+            </Text>
           ) : null}
           {due.map((product) => (
             <Body key={product.id}>{`${product.name}, ${product.quantity}, ${dateLabel(product.expiresOn, store.today)}`}</Body>
