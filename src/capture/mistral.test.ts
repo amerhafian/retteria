@@ -75,6 +75,11 @@ describe("Mistral calls", () => {
     };
     assert.equal(body.temperature, 0);
     assert.equal(body.model, "mistral-small-latest");
+    const photoFormat = JSON.parse(calls[0]?.body ?? "{}") as {
+      response_format?: { json_schema?: { schema?: unknown; schema_definition?: unknown } };
+    };
+    assert.equal(photoFormat.response_format?.json_schema?.schema_definition, undefined);
+    assert.equal(typeof photoFormat.response_format?.json_schema?.schema, "object");
     assert.equal(body.messages[1]?.content[1]?.image_url?.startsWith("data:image/jpeg;base64,"), true);
     assert.equal(JSON.stringify(body).includes("training"), false);
     assert.equal(draft.needsConfirmation, false);
@@ -121,6 +126,11 @@ describe("Mistral calls", () => {
     assert.equal(calls[0]?.form?.get("file_id"), null);
     assert.ok(calls[0]?.form?.get("file"));
     assert.match(calls[1]?.json ?? "", /zwei Milch und ein Brot/);
+    const dictationFormat = JSON.parse(calls[1]?.json ?? "{}") as {
+      response_format?: { json_schema?: { schema?: unknown; schema_definition?: unknown } };
+    };
+    assert.equal(dictationFormat.response_format?.json_schema?.schema_definition, undefined);
+    assert.equal(typeof dictationFormat.response_format?.json_schema?.schema, "object");
     assert.equal(draft.needsConfirmation, false);
     assert.equal(draft.transcript, "zwei Milch und ein Brot");
     assert.deepEqual(draft.items.map((item) => item.name), ["Milch", "Brot"]);

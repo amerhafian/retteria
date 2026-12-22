@@ -69,8 +69,13 @@ describe('server capture', () => {
     }), /missing_key/);
     assert.equal(called, false);
 
-    const recipe = await suggestRecipe('test-key', ['Milch', 'Reis'], async (url) => {
+    const recipe = await suggestRecipe('test-key', ['Milch', 'Reis'], async (url, init) => {
       assert.equal(String(url), 'https://api.eu.mistral.ai/v1/chat/completions');
+      const payload = JSON.parse(String(init?.body ?? '{}')) as {
+        response_format?: { json_schema?: { schema?: unknown; schema_definition?: unknown } };
+      };
+      assert.equal(payload.response_format?.json_schema?.schema_definition, undefined);
+      assert.equal(typeof payload.response_format?.json_schema?.schema, 'object');
       return Response.json({ choices: [{ message: { content: JSON.stringify({ title: 'Milchreis', text: 'Reis in Milch köcheln.' }) } }] });
     });
     assert.equal(recipe.title, 'Milchreis');

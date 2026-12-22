@@ -41,7 +41,7 @@ export async function suggestRecipe(
         json_schema: {
           name: "recipe_idea",
           strict: true,
-          schema_definition: schema,
+          schema,
         },
       },
       messages: [

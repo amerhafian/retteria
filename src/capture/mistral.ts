@@ -173,7 +173,7 @@ export class MistralEuExtractor {
           json_schema: {
             name: source === "photo" ? "product_photo" : "shopping_dictation",
             strict: true,
-            schema_definition: schema,
+            schema,
           },
         },
         messages,
