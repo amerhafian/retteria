@@ -8,7 +8,7 @@ export {
   MistralEuTranscriber,
   StubTranscriber,
 } from "./mistral";
-export { applyConfirmation, CONFIDENCE_THRESHOLD, itemNeedsConfirmation, normalizeItem } from "./policy";
+export { applyConfirmation, CONFIDENCE_THRESHOLD, itemNeedsConfirmation, normalizeItem, normalizePhotoItem } from "./policy";
 export { createEuCaptureDeps } from "./deps";
 export type {
   AiEntitlement,

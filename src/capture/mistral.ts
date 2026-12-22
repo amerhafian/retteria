@@ -1,6 +1,6 @@
 import { settleDictationDraft } from "./dictation";
 import { euOrigin } from "./eu";
-import { applyConfirmation, normalizeItem } from "./policy";
+import { applyConfirmation, normalizeItem, normalizePhotoItem } from "./policy";
 import type { AudioInput, CaptureDraft, ImageInput } from "./types";
 
 const VISION_MODEL = "mistral-small-latest";
@@ -114,23 +114,68 @@ export class MistralEuExtractor {
     this.transcriber = transcriber ?? new MistralEuTranscriber(apiKey, env, fetchImpl);
   }
 
-  extractPhoto(image: ImageInput): Promise<CaptureDraft> {
+  async extractPhoto(image: ImageInput): Promise<CaptureDraft> {
     const dataUrl = `data:${image.mediaType};base64,${toBase64(image.bytes)}`;
+    const visible = await this.readPhotoText(dataUrl);
+    if (!visible) {
+      return applyConfirmation({
+        source: "photo",
+        items: [
+          normalizePhotoItem({
+            name: "",
+            quantity: null,
+            unit: null,
+            amountLabel: "",
+            bestBefore: null,
+            confidence: 0,
+            uncertainFields: ["name", "amount", "bestBefore"],
+            legible: false,
+          }),
+        ],
+        needsConfirmation: false,
+        transcript: null,
+      });
+    }
     return this.complete(
       "photo",
       [
         { role: "system", content: SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: [
-            { type: "text", text: PHOTO_PROMPT },
-            { type: "image_url", image_url: dataUrl },
-          ],
-        },
+        { role: "user", content: photoPrompt(visible) },
       ],
       photoSchema,
       null,
     );
+  }
+
+  private async readPhotoText(dataUrl: string): Promise<string> {
+    const response = await this.fetchImpl(`${this.origin}/v1/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: this.visionModel,
+        temperature: 0,
+        max_tokens: 1024,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: PHOTO_READ_PROMPT },
+              { type: "image_url", image_url: dataUrl },
+            ],
+          },
+        ],
+      }),
+    });
+    if (!response.ok) throw new CaptureFailure("mistral");
+    const payload = (await response.json()) as {
+      choices?: Array<{ message?: { content?: unknown } }>;
+    };
+    const content = payload.choices?.[0]?.message?.content;
+    if (typeof content !== "string") throw new CaptureFailure("invalid_model_json");
+    return readablePhotoText(content);
   }
 
   async extractDictation(audio: AudioInput): Promise<CaptureDraft> {
@@ -203,7 +248,7 @@ export class MistralEuExtractor {
     if (!rawItems) throw new CaptureFailure("invalid_model_json");
     return applyConfirmation({
       source,
-      items: rawItems.map((item) => normalizeItem(item, source)),
+      items: rawItems.map((item) => (source === "photo" ? normalizePhotoItem(item) : normalizeItem(item, source))),
       needsConfirmation: false,
       transcript,
     });
@@ -237,12 +282,31 @@ const SYSTEM_PROMPT = [
   "uncertainFields may contain name, amount, and bestBefore.",
 ].join(" ");
 
-const PHOTO_PROMPT = [
-  "This photo shows one grocery product or its best-before mark.",
-  "Read the product name, the pack amount, and the best-before date (MHD, Mindesthaltbarkeitsdatum, or use-by).",
-  "If the date is missing or unreadable, set bestBefore to null and include bestBefore in uncertainFields.",
-  "Do not guess a date.",
+const PHOTO_READ_PROMPT = [
+  "Transcribe every visible character in this photo of a grocery product or its best-before mark.",
+  "If no text is readable, reply with EMPTY.",
+  "Do not guess, complete, or invent words, amounts, or dates.",
 ].join(" ");
+
+function photoPrompt(visible: string): string {
+  return [
+    "This is the visible text from a photo of one grocery product or its best-before mark.",
+    "Use only this text. Do not invent a name, an amount, or a date.",
+    "Read the product name, the pack amount, and the best-before date (MHD, Mindesthaltbarkeitsdatum, or use-by).",
+    "Set legible to true only when the name, the amount, and the date are all present in the text.",
+    "If a field is missing, leave it empty or null, put that field in uncertainFields, and set confidence below 0.8.",
+    "If the date is missing, set bestBefore to null and include bestBefore in uncertainFields.",
+    "Visible text:",
+    visible,
+  ].join("\n");
+}
+
+function readablePhotoText(text: string): string {
+  const cleaned = text.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  if (!cleaned) return "";
+  if (/^(empty|none|no text|unreadable|leer|keine schrift)\.?$/i.test(cleaned)) return "";
+  return cleaned;
+}
 
 const itemProperties = {
   name: { type: "string" },
@@ -270,8 +334,11 @@ const itemRequired = [
 const photoSchema = {
   type: "object",
   additionalProperties: false,
-  required: itemRequired,
-  properties: itemProperties,
+  required: [...itemRequired, "legible"],
+  properties: {
+    ...itemProperties,
+    legible: { type: "boolean" },
+  },
 };
 
 const dictationSchema = {
