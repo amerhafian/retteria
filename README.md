@@ -21,7 +21,7 @@ npm run ios
 
 Ein iOS-Build braucht macOS. `ios/` und `android/` erzeugt Expo beim Build, sie liegen nicht im Repo.
 
-Foto und Diktat rufen `/api/capture/photo` und `/api/capture/dictation` auf. Die Rezeptidee ruft `/api/recipe` auf. Im Browser bleibt der Pfad relativ, weil der Expo-Server die Seite ist. Ein iOS- oder Android-Build setzt `EXPO_PUBLIC_API_ORIGIN`. Das Produktionsprofil in `eas.json` zeigt auf `https://de.retteria.app` für `de.retteria.app`. Dafür den Dev-Server laufen lassen, nicht einen rein statischen Export. Für ein gehostetes Web gilt `npx expo export --platform web` und danach ein Server, zum Beispiel `npx expo serve`.
+Foto und Diktat rufen `/api/capture/photo` und `/api/capture/dictation` auf. Die Rezeptidee ruft `/api/recipe` auf. Im Browser bleibt der Pfad relativ, weil der Expo-Server die Seite ist. Ein iOS- oder Android-Build setzt `EXPO_PUBLIC_API_ORIGIN`. Das Produktionsprofil in `eas.json` zeigt auf `https://de.retteria.app` für `de.retteria.app`. Das Vorschau-Profil `preview` erzeugt ein installierbares Android-APK und zeigt auf `https://retteria.hafian.tech`. Dafür den Dev-Server laufen lassen, nicht einen rein statischen Export. Für ein gehostetes Web gilt `npx expo export --platform web` und danach ein Server, zum Beispiel `npx expo serve`.
 
 ## Mistral
 
